@@ -1,11 +1,12 @@
 // Muzivotheek: hoofdscherm met tabbladen Nummers, Lijsten, Tools, Instellingen.
 
 import { db, persistStorage, storageEstimate, lastChange, setLastChange } from "./db.js";
-import { allSongs, getSong, saveSong, importPdf, deleteSong, sortSongs, matches, mergeSongs, appendFiles, setKnown, knownOf } from "./library.js";
+import { allSongs, getSong, saveSong, importPdf, deleteSong, sortSongs, matches, mergeSongs, setKnown, knownOf } from "./library.js";
 import { allSetlists, getSetlist, saveSetlist, newSetlist, deleteSetlist, duplicateSetlist, addToSetlist } from "./setlists.js";
 import { settings, setSetting, resetSettings, applyTheme } from "./settings.js";
 import { openSong, attachAudio, viewerOpen } from "./viewer.js";
 import { refreshQuick } from "./quick.js";
+import { editPages, setAddPicker } from "./pages.js";
 import { loadPdf, makeThumb } from "./pdf.js";
 import { exportBackup, importBackup, downloadBlob } from "./backup.js";
 import { Metronome, tempoName } from "./metronome.js";
@@ -483,29 +484,8 @@ async function mergeSel() {
   }
 }
 
-// Extra pagina's (PDF of foto's) achter een bestaand nummer.
-function appendPagesDlg(song) {
-  pickFilesMenu((files) => appendPages(song, files), "Pagina's toevoegen", song);
-}
-
-async function appendPages(song, picked) {
-  const files = picked.sort((a, b) => a.name.localeCompare(b.name, "nl", { numeric: true }));
-  const prog = $("#progress");
-  prog.hidden = false;
-  prog.querySelector("span").textContent = "Pagina's toevoegen…";
-  prog.querySelector("i").style.width = "60%";
-  try {
-    const added = await appendFiles(song.id, files);
-    const text = `${added} ${added === 1 ? "pagina" : "pagina's"} toegevoegd aan "${song.title}"`;
-    toast(text, 2500);
-    return text;
-  } catch (e) {
-    toast(e.message, 4000);
-    throw e;
-  } finally {
-    prog.hidden = true;
-  }
-}
+// Pagina's toevoegen in "Pagina's bewerken": PDF, foto's of scannen met de telefoon.
+setAddPicker((song, onFiles) => pickFilesMenu(onFiles, "Pagina's toevoegen", song));
 
 async function pickSort() {
   const v = await menu(
@@ -528,7 +508,7 @@ async function songMenu(s) {
   const v = await menu(s.title, [
     { label: "Openen", value: "open", icon: icon("music") },
     { label: "Aan lijst toevoegen", value: "list", icon: icon("list") },
-    { label: "Pagina's toevoegen (PDF of foto)", value: "append", icon: icon("plus") },
+    { label: "Pagina's: volgorde, draaien, toevoegen, verwijderen", value: "pages", icon: icon("grid") },
     { label: "Selecteren (meerdere)", value: "select", icon: icon("check") },
     { label: s.favorite ? "Geen favoriet meer" : "Favoriet", value: "fav", icon: icon("star") },
     { label: S().quickSong === s.id ? "Sneltoets weghalen" : "Als sneltoets (knop bovenin)", value: "quick", icon: icon("bolt") },
@@ -539,7 +519,7 @@ async function songMenu(s) {
   ].filter(Boolean));
   if (v === "open") openSong(s.id);
   if (v === "list") addSongsToListDlg([s.id]);
-  if (v === "append") appendPagesDlg(s);
+  if (v === "pages") editPages(s.id);
   if (v === "select") startSelect(s.id);
   if (v === "fav") {
     s.favorite = !s.favorite;

@@ -344,6 +344,97 @@ export async function rotatePages(id, pages, turns) {
   return song;
 }
 
+// Pagina's opnieuw opbouwen na "Pagina's bewerken": nieuwe volgorde, draaien,
+// verwijderen en toevoegen in één keer. items: [{src, page, turns}] in de nieuwe
+// volgorde; src 0 = het huidige bestand, src 1.. = extra[src - 1] (nieuwe PDF's).
+// Krabbels, bladwijzers, sprongen en halve-pagina-instellingen gaan mee met hun pagina.
+export async function rebuildPages(id, items, extra = []) {
+  const song = await getSong(id);
+  if (!song) throw new Error("Nummer niet gevonden");
+  if (!items.length) throw new Error("Er moet minstens één pagina overblijven");
+  const { PDFDocument, degrees } = await pdfLib();
+  const blobs = [await db.get("files", id), ...extra];
+  const docs = [];
+  for (const b of blobs) {
+    try {
+      docs.push(await PDFDocument.load(await b.arrayBuffer(), { ignoreEncryption: true }));
+    } catch (e) {
+      throw new Error("Deze PDF kan niet bewerkt worden (beveiligd of beschadigd)");
+    }
+  }
+  const out = await PDFDocument.create();
+  const norm = (t) => (((t % 4) + 4) % 4);
+  const aspectOf = new Map(); // oude pagina -> hoogte/breedte zoals getoond (vóór draaien)
+  for (const it of items) {
+    const [pg] = await out.copyPages(docs[it.src], [it.page - 1]);
+    const rot = ((pg.getRotation().angle % 360) + 360) % 360;
+    if (it.src === 0) {
+      const { width, height } = pg.getSize();
+      aspectOf.set(it.page, rot % 180 === 90 ? width / height : height / width);
+    }
+    if (norm(it.turns)) pg.setRotation(degrees((rot + norm(it.turns) * 90) % 360));
+    out.addPage(pg);
+  }
+  const blob = new Blob([await out.save()], { type: "application/pdf" });
+
+  // Oude pagina -> nieuwe pagina (eerste keer dat hij voorkomt) en draaiing.
+  const newOf = new Map();
+  const turnsOf = new Map();
+  items.forEach((it, i) => {
+    if (it.src !== 0 || newOf.has(it.page)) return;
+    newOf.set(it.page, i + 1);
+    turnsOf.set(it.page, norm(it.turns));
+  });
+  const turnPoint = (x, y, t) => {
+    for (let k = 0; k < t; k++) [x, y] = rotatePoint(x, y, 1);
+    return [+x.toFixed(4), +y.toFixed(4)];
+  };
+
+  // Krabbels: eerst alles lezen, dan opnieuw wegschrijven onder het nieuwe nummer.
+  const notes = [];
+  for (let p = 1; p <= song.pages; p++) {
+    const n = await db.get("notes", id + ":" + p);
+    if (!n || !n.length || !newOf.has(p)) continue;
+    let its = n;
+    let a = aspectOf.get(p) || 1.414;
+    for (let k = 0; k < turnsOf.get(p); k++) {
+      its = rotateItems(its, 1, a);
+      a = 1 / a;
+    }
+    notes.push([newOf.get(p), its]);
+  }
+  await db.delPrefix("notes", id + ":");
+  for (const [p, n] of notes) await db.put("notes", id + ":" + p, n);
+
+  song.bookmarks = (song.bookmarks || []).filter((b) => newOf.has(b.page)).map((b) => ({ ...b, page: newOf.get(b.page) }));
+  song.links = (song.links || [])
+    .filter((l) => newOf.has(l.page) && newOf.has(l.to))
+    .map((l) => {
+      const t = turnsOf.get(l.page);
+      const [x, y] = t ? turnPoint(l.x, l.y, t) : [l.x, l.y];
+      return { ...l, page: newOf.get(l.page), to: newOf.get(l.to), x, y };
+    });
+  // Halve pagina: alleen meenemen voor pagina's die niet gedraaid zijn.
+  const remap = (m) => {
+    if (!m) return m;
+    const o = {};
+    for (const [p, v] of Object.entries(m)) if (newOf.has(+p) && !turnsOf.get(+p)) o[newOf.get(+p)] = v;
+    return o;
+  };
+  song.halfSplits = remap(song.halfSplits);
+  song.halfSkip = remap(song.halfSkip);
+
+  // Alleen gedraaid: bron (SharePoint/map) blijft gekoppeld, net als bij "Draaien".
+  // Volgorde, verwijderen of toevoegen: niet meer laten overschrijven door de bron.
+  const sameSet = items.length === song.pages && items.every((it, i) => it.src === 0 && it.page === i + 1);
+  if (!sameSet) {
+    song.src = null;
+    song.srcVersion = null;
+  }
+  await replaceFile(song, blob, song.srcVersion);
+  return song;
+}
+
 // Extra PDF('s) of foto's achteraan een bestaand nummer toevoegen.
 export async function appendFiles(id, files) {
   const song = await getSong(id);

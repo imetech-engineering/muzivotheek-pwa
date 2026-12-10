@@ -11,7 +11,7 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
 - **Foto's** (JPG/PNG) worden bij het toevoegen een PDF; meerdere foto's kunnen samen één nummer worden.
 - **Scannen met telefoon**: tablet met een slechte camera? *+ → Scannen met telefoon* toont een QR-code.
   Scan die met de telefoon, maak daar foto's (camera of *Uit galerij*); ze worden automatisch bijgesneden,
-  rechtgetrokken en verbeterd, je controleert het resultaat en verstuurt het naar de tablet. Ook via *Pagina's toevoegen* bij een bestaand nummer. Zie hieronder.
+  rechtgetrokken en verbeterd, je controleert het resultaat en verstuurt het naar de tablet. Ook via *Pagina's → Pagina's toevoegen* bij een bestaand nummer. Zie hieronder.
 - **Bibliotheek**: PDF's toevoegen (kiezen, slepen, *Delen → Muzivotheek* vanuit WhatsApp/mail, of een
   hele map; op de computer blijft een gekoppelde map automatisch bijgewerkt, submap = Map),
   zoeken, sorteren (titel, componist, map, nieuwste, laatst geopend, meest gespeeld, kennis),
@@ -25,6 +25,13 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
   (crescendo/decrescendo ook langer te slepen over meerdere maten, zonder dat ze hoger worden),
   verslepen, eigen tekst, gum, ongedaan maken. Lang stil indrukken pakt een krabbel op; wie schuift of een
   uitlopende scroll stopt, pakt niets. Het schermtoetsenbord (tekst typen) laat de pagina op zijn plek.
+- **Pagina's bewerken** (menu van een nummer: *Pagina's: volgorde, draaien, toevoegen, verwijderen*, of in de lezer
+  *Meer → Pagina's*): overzicht van alle pagina's. Tik = selecteren; vasthouden en slepen = verplaatsen (muis: slepen);
+  ↻ op een pagina = draaien. Met een selectie: linksom/rechtsom, eerder/later, verwijderen. *Pagina's toevoegen*
+  (PDF, foto's of scannen met telefoon) zet nieuwe pagina's achteraan of achter de geselecteerde pagina.
+  Niets wordt bewaard tot *Opslaan*; ongedaan maken kan. Krabbels, bladwijzers en sprongen gaan mee met hun pagina.
+  Zie `js/pages.js` en `rebuildPages` in `js/library.js`. Na volgorde/verwijderen/toevoegen volgt het nummer de bron
+  (SharePoint/map) niet meer, zodat een nieuwe versie je indeling niet overschrijft; alleen draaien houdt de koppeling.
 - **Sneltoets**: één nummer met een knop (bliksem + titel) altijd bovenin (bibliotheek en lezer); één tik opent het.
   Instellen via het menu van een nummer (*Als sneltoets*) of in de lezer onder *Meer*. Vanuit een ander nummer
   of een afspeellijst brengt *Terug: …* je naar dezelfde pagina terug. Zie `js/quick.js` en `openQuick` in `js/viewer.js`.
@@ -52,7 +59,7 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
 pwa/                 statische site (GitHub Pages)
   index.html
   css/app.css
-  js/                app.js (schermen), viewer.js (lezer), library.js, setlists.js,
+  js/                app.js (schermen), viewer.js (lezer), library.js, setlists.js, pages.js (pagina's bewerken),
                      ink.js (krabbels), pdf.js, db.js (IndexedDB), backup.js,
                      metronome.js, tuner.js, settings.js, ui.js, icons.js
   vendor/pdfjs/      pdf.js 4.10.38 (legacy build, Apache-2.0)

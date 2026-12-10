@@ -29,6 +29,7 @@ const ASSETS = [
   "./config.js",
   "./auth.html",
   "./js/quick.js",
+  "./js/pages.js",
   "./js/ui.js",
   "./js/update.js",
   "./js/viewer.js",
