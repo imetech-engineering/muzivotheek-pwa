@@ -477,6 +477,7 @@ async function mergeSel() {
     const s = await mergeSongs(order.map((x) => x.id), name.value.trim());
     toast(`"${s.title}": ${s.pages} pagina's`, 2500);
     endSelect();
+    editPages(s.id, { intro: "Samengevoegd. Staan de pagina's goed? Sleep ze op volgorde en draai waar nodig." });
   } catch (e) {
     toast(e.message, 4000);
   } finally {
@@ -484,8 +485,16 @@ async function mergeSel() {
   }
 }
 
-// Pagina's toevoegen in "Pagina's bewerken": PDF, foto's of scannen met de telefoon.
-setAddPicker((song, onFiles) => pickFilesMenu(onFiles, "Pagina's toevoegen", song));
+// Pagina's toevoegen in "Pagina's bewerken": foto's, scannen met de telefoon of PDF.
+setAddPicker(async (song, onFiles) => {
+  const v = await menu("Pagina's toevoegen", [
+    { label: "Foto's kiezen (galerij)", value: "photo", icon: icon("image") },
+    { label: "Scannen met telefoon", value: "phone", icon: icon("phone") },
+    { label: "PDF kiezen", value: "pdf", icon: icon("upload") },
+  ]);
+  if (v === "phone") scanWithPhone({ purpose: "append", title: song.title, onDone: (files) => onFiles(files) });
+  else if (v) pickFiles(v, onFiles);
+});
 
 async function pickSort() {
   const v = await menu(
@@ -507,8 +516,8 @@ async function pickSort() {
 async function songMenu(s) {
   const v = await menu(s.title, [
     { label: "Openen", value: "open", icon: icon("music") },
+    { label: "Pagina's bewerken (volgorde, draaien, toevoegen)", value: "pages", icon: icon("grid") },
     { label: "Aan lijst toevoegen", value: "list", icon: icon("list") },
-    { label: "Pagina's: volgorde, draaien, toevoegen, verwijderen", value: "pages", icon: icon("grid") },
     { label: "Selecteren (meerdere)", value: "select", icon: icon("check") },
     { label: s.favorite ? "Geen favoriet meer" : "Favoriet", value: "fav", icon: icon("star") },
     { label: S().quickSong === s.id ? "Sneltoets weghalen" : "Als sneltoets (knop bovenin)", value: "quick", icon: icon("bolt") },
@@ -781,7 +790,7 @@ async function importFiles(files, opts = {}) {
       const name = opts.name != null ? opts.name : await promptDlg("Naam van het nummer", "", { placeholder: "Leeg = automatisch herkennen" });
       if (name == null) return null;
       items = items.filter((it) => !photos.includes(it));
-      items.unshift({ file: sorted, folder: photos[0].folder, name: name ? name + ".jpg" : sorted[0].name });
+      items.unshift({ file: sorted, folder: photos[0].folder, name: name ? name + ".jpg" : sorted[0].name, multi: true });
     }
   }
   // Zelfde soort voorloopnummers bij meerdere bestanden ("01 ...", "02 ...")? Dan zijn het volgnummers.
@@ -790,6 +799,7 @@ async function importFiles(files, opts = {}) {
   let ok = 0;
   let dup = 0;
   let fail = 0;
+  let multiId = null; // nummer gemaakt van meerdere foto's
   const prog = $("#progress");
   prog.hidden = false;
   for (let i = 0; i < files.length; i++) {
@@ -798,6 +808,7 @@ async function importFiles(files, opts = {}) {
     try {
       const r = await importPdf(files[i].file, { folder: files[i].folder ?? "", name: files[i].name, numbered });
       r.duplicate ? dup++ : ok++;
+      if (files[i].multi && !r.duplicate) multiId = r.song.id;
     } catch (e) {
       console.error(e);
       fail++;
@@ -812,6 +823,9 @@ async function importFiles(files, opts = {}) {
   toast(bits.join(", "), 3000);
   if (state.tab !== "songs") setTab("songs");
   else renderSongs();
+  // Meerdere foto's tot één nummer (niet via de telefoon: daar zie je de volgorde al):
+  // meteen het overzicht, om volgorde en draaiing te controleren.
+  if (multiId && !opts.mode && !viewerOpen()) editPages(multiId, { intro: "Staan de pagina's goed? Sleep ze op volgorde en draai waar nodig. Staat alles goed, tik dan op Klaar." });
   return bits.join(", ");
 }
 

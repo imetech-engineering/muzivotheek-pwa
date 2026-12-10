@@ -21,8 +21,8 @@ const THUMB_W = 260;
 const LONG_PRESS = 280; // ms vasthouden voordat slepen begint (aanraken)
 
 // Opent het scherm. selectPage: deze pagina meteen geselecteerd (vanuit de lezer).
-// Geeft true terug als er is opgeslagen.
-export async function editPages(songId, { selectPage = 0 } = {}) {
+// intro: uitleg bovenaan (bijv. na foto's samenvoegen). Geeft true terug als er is opgeslagen.
+export async function editPages(songId, { selectPage = 0, intro = "" } = {}) {
   if (openNow) return false;
   const song = await getSong(songId);
   if (!song) return toast("Nummer niet gevonden"), false;
@@ -58,8 +58,14 @@ export async function editPages(songId, { selectPage = 0 } = {}) {
     saveBtn
   );
   const hint = h("p", { class: "pg-hint" });
+  const introEl = intro ? h("p", { class: "pg-intro" }, intro) : null;
   const grid = h("div", { class: "pg-grid" });
-  const scroller = h("div", { class: "pg-scroll" }, hint, grid);
+  // Altijd zichtbaar, als laatste tegel: nieuwe pagina's komen achteraan.
+  const addTile = h(
+    "button",
+    { type: "button", class: "pg-add", disabled: addPicker ? null : true, onclick: () => add(), html: icon("plus") + "<span>Pagina's toevoegen</span><small>foto, scan of PDF</small>" }
+  );
+  const scroller = h("div", { class: "pg-scroll" }, introEl, hint, grid);
   const bar = h("div", { class: "pg-bar" });
   const root = h("div", { class: "pg-org", role: "dialog", "aria-modal": "true", "aria-label": `Pagina's van ${song.title}` }, head, scroller, bar);
   document.body.append(root);
@@ -172,9 +178,13 @@ export async function editPages(songId, { selectPage = 0 } = {}) {
     list.forEach((el, i) => {
       if (grid.children[i] !== el) grid.insertBefore(el, grid.children[i] || null);
     });
-    hint.textContent = items.length > 1 ? "Tik om te selecteren · houd vast en sleep om te verplaatsen" : "Tik om te selecteren";
+    if (grid.lastElementChild !== addTile) grid.append(addTile);
+    hint.textContent =
+      items.length > 1 ? "Tik op een pagina om te kiezen · houd vast en sleep om te verplaatsen · ↻ = draaien" : "Tik op een pagina om te kiezen · ↻ = draaien";
     undoBtn.disabled = !undoStack.length;
-    saveBtn.disabled = !changed() || !items.length;
+    // Niets veranderd: "Klaar" (sluit). Wel veranderd: "Opslaan".
+    saveBtn.textContent = changed() ? "Opslaan" : "Klaar";
+    saveBtn.disabled = !items.length;
     drawBar();
   }
 
@@ -185,7 +195,6 @@ export async function editPages(songId, { selectPage = 0 } = {}) {
     if (!n) {
       fill(
         bar,
-        btn("plus", "Pagina's toevoegen", add, { disabled: !addPicker }),
         items.length > 1 ? btn("check", "Alles selecteren", () => { sel = new Set(items.map((x) => x.key)); draw(); }) : null
       );
       return;
@@ -240,8 +249,10 @@ export async function editPages(songId, { selectPage = 0 } = {}) {
     sel = last.sel;
     draw();
   }
-  // Nieuwe pagina's komen achter de laatst geselecteerde pagina, anders achteraan.
+  // Nieuwe pagina's komen achteraan (waar de +-tegel staat) en zijn daarna geselecteerd,
+  // zodat je ze meteen met "Eerder" of slepen op hun plek zet.
   function add() {
+    if (!addPicker) return;
     addPicker(song, async (files) => {
       const photos = files.filter((f) => isImageFile(f) && !/pdf/i.test(f.type || ""));
       const pdfs = files.filter((f) => !photos.includes(f));
@@ -257,13 +268,11 @@ export async function editPages(songId, { selectPage = 0 } = {}) {
         }
         if (!fresh.length || !openNow) return;
         snapshot();
-        const selIdx = items.map((x, i) => (sel.has(x.key) ? i : -1)).filter((i) => i >= 0);
-        const at = selIdx.length ? selIdx[selIdx.length - 1] + 1 : items.length;
-        items.splice(at, 0, ...fresh);
+        items.push(...fresh);
         sel = new Set(fresh.map((x) => x.key));
         draw();
         tiles.get(fresh[0].key)?.scrollIntoView({ block: "center", behavior: "smooth" });
-        toast(`${fresh.length} ${fresh.length === 1 ? "pagina" : "pagina's"} toegevoegd: sleep ze naar de goede plek`, 3000);
+        toast(`${fresh.length} ${fresh.length === 1 ? "pagina" : "pagina's"} achteraan toegevoegd. Sleep ze naar de goede plek of tik op "Eerder".`, 4000);
       } catch (e) {
         toast(e.message || "Toevoegen lukt niet", 4000);
       }
@@ -271,7 +280,8 @@ export async function editPages(songId, { selectPage = 0 } = {}) {
   }
 
   async function save() {
-    if (!changed() || !items.length) return;
+    if (!items.length) return;
+    if (!changed()) return close(true);
     saveBtn.disabled = true;
     const prog = $("#progress");
     if (prog) {

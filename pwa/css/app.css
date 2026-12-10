@@ -3399,3 +3399,72 @@ body.cam-open {
     gap: 10px;
   }
 }
+
+/* +-tegel en uitleg in "Pagina's bewerken" */
+.pg-add {
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 160px;
+  padding: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: center;
+}
+.pg-add .ic {
+  width: 34px;
+  height: 34px;
+}
+.pg-add small {
+  color: var(--text-3);
+  font-weight: 500;
+  font-size: 12px;
+}
+.pg-add:active {
+  background: var(--accent-soft);
+}
+.pg-intro {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
+}
+/* Paginateller in de lezer is ook de knop naar "Pagina's" */
+button.v-count {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+button.v-count .ic {
+  width: 18px;
+  height: 18px;
+  opacity: 0.75;
+}
+button.v-count:active {
+  background: rgba(255, 255, 255, 0.12);
+}
+/* Smalle telefoon: knop "Pagina's" bovenin weg (ruimte voor de titel); de paginateller onderin opent het ook. */
+@media (max-width: 460px) {
+  .vbtn.v-pagesbtn {
+    display: none;
+  }
+}
