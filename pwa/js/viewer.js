@@ -191,6 +191,7 @@ function buildDom() {
       btn("metronome", "Tempo", () => togglePanel("metro")),
       btn("audio", "Meespelen", () => togglePanel("audio"), "v-audio-btn"),
       btn("scroll", "Scroll", () => toggleScrollMode(), "v-scrollbtn"),
+      btn("grid", "Pagina's", () => editPagesView(), "v-pagesbtn"),
       btn("more", "Meer", () => togglePanel("more"))
     )
   );
@@ -200,7 +201,8 @@ function buildDom() {
     { class: "v-bottom", id: "v-bottom" },
     h("button", { type: "button", class: "vbtn", id: "v-prevsong", "aria-label": "Vorig nummer", onclick: () => gotoSong(-1), html: icon("prevSong") }),
     h("input", { type: "range", id: "v-slider", min: 1, max: 1, value: 1, oninput: (e) => goto(+e.target.value) }),
-    h("div", { class: "v-count", id: "v-count" }),
+    // Paginateller = ook de weg naar "Pagina's" (overzicht: volgorde, draaien, toevoegen, verwijderen).
+    h("button", { type: "button", class: "v-count", id: "v-count", title: "Pagina's bewerken", "aria-label": "Pagina's bewerken", onclick: () => editPagesView(), html: icon("grid") + '<span id="v-countn"></span>' }),
     h("button", { type: "button", class: "vbtn", id: "v-nextsong", "aria-label": "Volgend nummer", onclick: () => gotoSong(1), html: icon("nextSong") })
   );
 
@@ -828,7 +830,7 @@ function updateChrome() {
   $("#v-t2").textContent = bits.join(" · ");
   const mode = root().dataset.mode;
   const last = mode === "double" ? Math.min(st.pages, st.page + 1) : st.half ? st.page + 1 : st.page;
-  $("#v-count").textContent = (last > st.page ? `${st.page}-${last}` : st.page) + " / " + st.pages;
+  $("#v-countn").textContent = (last > st.page ? `${st.page}-${last}` : st.page) + " / " + st.pages;
   updateBadge($("#v-count").textContent);
   const sl = $("#v-slider");
   sl.max = st.pages;
@@ -2639,7 +2641,6 @@ function renderMore(p) {
   const actions = h(
     "div",
     { class: "more-grid" },
-    tile("grid", "Pagina's", false, editPagesView),
     tile("right", "Naar pagina", false, async () => {
       const n = await promptDlg(`Naar pagina (1-${st.pages})`, "", { type: "number" });
       if (n) goto(parseInt(n, 10));

@@ -11,7 +11,7 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
 - **Foto's** (JPG/PNG) worden bij het toevoegen een PDF; meerdere foto's kunnen samen één nummer worden.
 - **Scannen met telefoon**: tablet met een slechte camera? *+ → Scannen met telefoon* toont een QR-code.
   Scan die met de telefoon, maak daar foto's (camera of *Uit galerij*); ze worden automatisch bijgesneden,
-  rechtgetrokken en verbeterd, je controleert het resultaat en verstuurt het naar de tablet. Ook via *Pagina's → Pagina's toevoegen* bij een bestaand nummer. Zie hieronder.
+  rechtgetrokken en verbeterd, je controleert het resultaat en verstuurt het naar de tablet. Ook via *Pagina's bewerken → +* bij een bestaand nummer. Zie hieronder.
 - **Bibliotheek**: PDF's toevoegen (kiezen, slepen, *Delen → Muzivotheek* vanuit WhatsApp/mail, of een
   hele map; op de computer blijft een gekoppelde map automatisch bijgewerkt, submap = Map),
   zoeken, sorteren (titel, componist, map, nieuwste, laatst geopend, meest gespeeld, kennis),
@@ -25,11 +25,13 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
   (crescendo/decrescendo ook langer te slepen over meerdere maten, zonder dat ze hoger worden),
   verslepen, eigen tekst, gum, ongedaan maken. Lang stil indrukken pakt een krabbel op; wie schuift of een
   uitlopende scroll stopt, pakt niets. Het schermtoetsenbord (tekst typen) laat de pagina op zijn plek.
-- **Pagina's bewerken** (menu van een nummer: *Pagina's: volgorde, draaien, toevoegen, verwijderen*, of in de lezer
-  *Meer → Pagina's*): overzicht van alle pagina's. Tik = selecteren; vasthouden en slepen = verplaatsen (muis: slepen);
-  ↻ op een pagina = draaien. Met een selectie: linksom/rechtsom, eerder/later, verwijderen. *Pagina's toevoegen*
-  (PDF, foto's of scannen met telefoon) zet nieuwe pagina's achteraan of achter de geselecteerde pagina.
-  Niets wordt bewaard tot *Opslaan*; ongedaan maken kan. Krabbels, bladwijzers en sprongen gaan mee met hun pagina.
+- **Pagina's bewerken**: overzicht van alle pagina's. Erin via de knop *Pagina's* bovenin de lezer (niet op smalle
+  telefoons), de paginateller onderin de lezer (▦ 1 / 3), of het menu van een nummer (*Pagina's bewerken*). Opent ook
+  vanzelf na *meerdere foto's → één nummer* en na *Samenvoegen*, om volgorde en draaiing te controleren.
+  Tik = selecteren; vasthouden en slepen = verplaatsen (muis: slepen); ↻ op een pagina = draaien. Met een selectie:
+  linksom/rechtsom, eerder/later, verwijderen. De +-tegel achteraan voegt pagina's toe (foto's, scannen met telefoon
+  of PDF); ze komen achteraan en zijn geselecteerd, dus meteen te verplaatsen. Niets wordt bewaard tot *Opslaan*
+  (zonder wijzigingen heet die knop *Klaar*); ongedaan maken kan. Krabbels, bladwijzers en sprongen gaan mee met hun pagina.
   Zie `js/pages.js` en `rebuildPages` in `js/library.js`. Na volgorde/verwijderen/toevoegen volgt het nummer de bron
   (SharePoint/map) niet meer, zodat een nieuwe versie je indeling niet overschrijft; alleen draaien houdt de koppeling.
 - **Sneltoets**: één nummer met een knop (bliksem + titel) altijd bovenin (bibliotheek en lezer); één tik opent het.
