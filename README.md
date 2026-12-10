@@ -14,7 +14,7 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
   rechtgetrokken en verbeterd, je controleert het resultaat en verstuurt het naar de tablet. Ook via *Pagina's toevoegen* bij een bestaand nummer. Zie hieronder.
 - **Bibliotheek**: PDF's toevoegen (kiezen, slepen, *Delen → Muzivotheek* vanuit WhatsApp/mail, of een
   hele map; op de computer blijft een gekoppelde map automatisch bijgewerkt, submap = Map),
-  zoeken, sorteren (titel, componist, map, nieuwste, laatst geopend, meest gespeeld),
+  zoeken, sorteren (titel, componist, map, nieuwste, laatst geopend, meest gespeeld, kennis),
   filteren op map en favorieten, lijst- of rasterweergave.
 - **Lezer**: volledig scherm, scherm blijft aan, één/twee/automatisch pagina's of doorlopend scrollen,
   halve pagina omslaan (volgorde instelbaar), witte randen wegsnijden, nachtstand.
@@ -31,6 +31,9 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
 - **Bladwijzers en sprongen**: sprong-knopjes op de pagina voor herhalingen/D.S./coda, met *Terug*.
 - **Afspeellijsten**: maken, volgorde slepen, kopiëren; spelen loopt door naar het volgende nummer.
   Ook in de scrollstand: pedaal/tikken helemaal onderaan = volgend nummer, helemaal bovenaan = vorig nummer.
+  Achter elk nummer een schuifje *hoe goed ken ik het* (rood → groen, start op rood; per nummer, dus in elke
+  lijst hetzelfde, gaat mee in de back-up). Schakelaar *Eigen volgorde / Kennis (rood eerst)*: de eigen volgorde
+  blijft bewaard, *Start* speelt in de getoonde volgorde. Ook in de bibliotheek te sorteren op *Kennis*.
 - **Metronoom** (ook in de lezer, tempo per nummer bewaard) en **stemapparaat** (C/B♭/E♭/F).
 - **Meespelen**: opname (mp3) of YouTube-link per nummer, met A-B herhalen, ±10 s en tempo.
   YouTube via de officiële speler (youtube-nocookie), alleen met internet.

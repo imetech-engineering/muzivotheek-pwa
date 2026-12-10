@@ -638,6 +638,67 @@ input[type="range"].block {
   transition: transform 0.15s;
 }
 
+/* Kennis-schuifje: rood (ken ik nog niet) → groen (ken ik goed). */
+.list-order {
+  margin: 0 0 12px;
+}
+.setlist.by-known .row {
+  padding-left: 12px;
+}
+input.known {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: clamp(96px, 22vw, 180px);
+  height: 44px;
+  margin: 0 2px 0 4px;
+  background: none;
+  touch-action: pan-y; /* verticaal scrollen blijft werken */
+  cursor: pointer;
+}
+input.known::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, hsl(0, 78%, 50%), hsl(60, 85%, 48%), hsl(120, 65%, 40%));
+}
+input.known::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, hsl(0, 78%, 50%), hsl(60, 85%, 48%), hsl(120, 65%, 40%));
+}
+input.known::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--k, hsl(0, 78%, 45%));
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+input.known::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--k, hsl(0, 78%, 45%));
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+input.known:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.known-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--k);
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
 .empty {
   text-align: center;
   padding: 50px 16px;

@@ -175,6 +175,19 @@ export async function markOpened(id) {
   await db.put("songs", id, s, { quiet: true });
 }
 
+// Hoe goed ken ik het nummer: 0 (rood, standaard) t/m 100 (groen).
+// Telt mee voor de back-upherinnering, maar ververst de lijsten niet
+// (anders springt de rij weg onder je vinger).
+export async function setKnown(id, value) {
+  const s = await getSong(id);
+  if (!s) return;
+  s.known = Math.max(0, Math.min(100, Math.round(value)));
+  songs.set(id, s);
+  await db.put("songs", id, s);
+}
+
+export const knownOf = (s) => (s && s.known) || 0;
+
 export function invalidateCache() {
   songs = null;
 }
@@ -189,6 +202,7 @@ export function sortSongs(list, sort, desc) {
     opened: (a, b) => (b.opened || 0) - (a.opened || 0),
     played: (a, b) => (b.played || 0) - (a.played || 0) || collator.compare(a.title, b.title),
     folder: (a, b) => collator.compare(a.folder || "~", b.folder || "~") || collator.compare(a.title, b.title),
+    known: (a, b) => knownOf(a) - knownOf(b) || collator.compare(a.title, b.title),
   }[sort] || ((a, b) => collator.compare(a.title, b.title));
   const out = [...list].sort(by);
   return desc ? out.reverse() : out;
