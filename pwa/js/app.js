@@ -1,7 +1,7 @@
 // Muzivotheek: hoofdscherm met tabbladen Nummers, Lijsten, Tools, Instellingen.
 
 import { db, persistStorage, storageEstimate, lastChange, setLastChange } from "./db.js";
-import { allSongs, getSong, saveSong, importPdf, deleteSong, sortSongs, matches, mergeSongs, appendFiles } from "./library.js";
+import { allSongs, getSong, saveSong, importPdf, deleteSong, sortSongs, matches, mergeSongs, appendFiles, setKnown, knownOf } from "./library.js";
 import { allSetlists, getSetlist, saveSetlist, newSetlist, deleteSetlist, duplicateSetlist, addToSetlist } from "./setlists.js";
 import { settings, setSetting, resetSettings, applyTheme } from "./settings.js";
 import { openSong, attachAudio, viewerOpen } from "./viewer.js";
@@ -67,6 +67,7 @@ const SORTS = [
   ["added", "Nieuwste eerst"],
   ["opened", "Laatst geopend"],
   ["played", "Meest gespeeld"],
+  ["known", "Kennis (rood eerst)"],
 ];
 
 const thumbUrls = new Map();
@@ -289,7 +290,13 @@ function songRow(s, grid) {
     h(
       "div",
       { class: "row-main" },
-      h("div", { class: "row-title" }, s.favorite ? h("span", { class: "fav", html: icon("star") }) : null, s.title),
+      h(
+        "div",
+        { class: "row-title" },
+        S().sort === "known" ? h("span", { class: "known-dot", style: `--k:${knownColor(knownOf(s))}`, title: `Kennis ${knownOf(s)}%` }) : null,
+        s.favorite ? h("span", { class: "fav", html: icon("star") }) : null,
+        s.title
+      ),
       h("div", { class: "row-sub" }, sub)
     ),
     state.sel ? null : more
@@ -940,9 +947,43 @@ async function createList() {
   renderLists();
 }
 
-function playList(l, index = 0) {
-  if (!l.songIds.length) return toast("Lijst is leeg");
-  openSong(l.songIds[index], { setlistId: l.id, index });
+// order: de getoonde volgorde (bijv. op kennis); zonder = eigen volgorde van de lijst.
+function playList(l, index = 0, order = null) {
+  const ids = order || l.songIds;
+  if (!ids.length) return toast("Lijst is leeg");
+  openSong(ids[index], { setlistId: l.id, index, order });
+}
+
+// Kennis 0..100 → rood (0) via geel naar groen (100).
+function knownColor(v) {
+  return `hsl(${Math.round((v || 0) * 1.2)}, 78%, 45%)`;
+}
+
+// Schuifje "hoe goed ken ik dit nummer". Opslaan bij loslaten; de rij blijft staan.
+function knownSlider(s) {
+  const v = knownOf(s);
+  const el = h("input", {
+    type: "range",
+    class: "known",
+    min: 0,
+    max: 100,
+    step: 1,
+    value: v,
+    "aria-label": `Hoe goed ken ik ${s.title}`,
+    "aria-valuetext": `${v}%`,
+    style: `--k:${knownColor(v)};--p:${v}%`,
+  });
+  const paint = () => {
+    const n = +el.value;
+    el.style.setProperty("--k", knownColor(n));
+    el.style.setProperty("--p", n + "%");
+    el.setAttribute("aria-valuetext", `${n}%`);
+  };
+  el.addEventListener("input", paint);
+  el.addEventListener("change", () => setKnown(s.id, +el.value));
+  // Niet de rij laten reageren (slepen/tikken) als je aan het schuifje zit.
+  for (const ev of ["pointerdown", "click"]) el.addEventListener(ev, (e) => e.stopPropagation());
+  return el;
 }
 
 async function listMenu(l) {
@@ -989,19 +1030,26 @@ async function renderListDetail(tab, id) {
     h("button", { type: "button", class: "icon-btn", "aria-label": "Meer", onclick: () => listMenu(l), html: icon("more") })
   );
 
-  const listEl = h("div", { class: "song-list setlist" });
-  songs.forEach((s, i) => {
+  // Weergave: eigen volgorde (slepen) of op kennis (rood eerst). De eigen volgorde blijft bewaard.
+  const byKnown = S().listOrder === "known";
+  let view = songs.map((s, i) => ({ s, i }));
+  if (byKnown) view = view.filter((x) => x.s).sort((a, b) => knownOf(a.s) - knownOf(b.s) || a.i - b.i);
+  const order = byKnown ? view.map((x) => l.songIds[x.i]) : null;
+
+  const listEl = h("div", { class: "song-list setlist" + (byKnown ? " by-known" : "") });
+  view.forEach(({ s, i }, pos) => {
     const row = h(
       "div",
       { class: "row", dataset: { i } },
-      h("span", { class: "drag", "aria-label": "Verslepen", html: icon("drag") }),
-      h("span", { class: "num" }, i + 1),
+      byKnown ? null : h("span", { class: "drag", "aria-label": "Verslepen", html: icon("drag") }),
+      h("span", { class: "num" }, pos + 1),
       h(
         "div",
-        { class: "row-main", role: "button", tabindex: 0, onclick: () => s && playList(l, i) },
+        { class: "row-main", role: "button", tabindex: 0, onclick: () => s && playList(l, pos, order) },
         h("div", { class: "row-title" }, s ? s.title : "(verwijderd)"),
         h("div", { class: "row-sub" }, s ? [s.composer, s.key, s.bpm ? s.bpm + " bpm" : null].filter(Boolean).join(" · ") : "")
       ),
+      s ? knownSlider(s) : null,
       h("button", {
         type: "button",
         class: "row-more",
@@ -1017,19 +1065,32 @@ async function renderListDetail(tab, id) {
     );
     listEl.append(row);
   });
-  enableDrag(listEl, async (from, to) => {
-    const [m] = l.songIds.splice(from, 1);
-    l.songIds.splice(to, 0, m);
-    await saveSetlist(l);
+  if (!byKnown)
+    enableDrag(listEl, async (from, to) => {
+      const [m] = l.songIds.splice(from, 1);
+      l.songIds.splice(to, 0, m);
+      await saveSetlist(l);
+      renderLists();
+    });
+
+  const setOrder = (v) => {
+    if (S().listOrder === v) return;
+    setSetting("listOrder", v);
     renderLists();
-  });
+  };
+  const seg = h(
+    "div",
+    { class: "seg list-order", role: "group", "aria-label": "Volgorde" },
+    h("button", { type: "button", class: byKnown ? "" : "on", "aria-pressed": String(!byKnown), onclick: () => setOrder("own") }, "Eigen volgorde"),
+    h("button", { type: "button", class: byKnown ? "on" : "", "aria-pressed": String(byKnown), onclick: () => setOrder("known") }, "Kennis (rood eerst)")
+  );
 
   fill(tab, 
     head,
     h(
       "div",
       { class: "detail-actions" },
-      h("button", { type: "button", class: "btn primary big", onclick: () => playList(l), html: icon("play") + "<span>Start</span>" }),
+      h("button", { type: "button", class: "btn primary big", onclick: () => playList(l, 0, order), html: icon("play") + "<span>Start</span>" }),
       h("button", {
         type: "button",
         class: "btn big",
@@ -1043,8 +1104,19 @@ async function renderListDetail(tab, id) {
         html: icon("plus") + "<span>Nummers</span>",
       })
     ),
+    l.songIds.length > 1 ? seg : null,
     l.songIds.length ? listEl : h("p", { class: "muted center pad" }, "Voeg nummers toe met de knop hierboven."),
-    l.songIds.length > 1 ? h("p", { class: "hint" }, "Sleep aan ⠿ om de volgorde te wijzigen.") : null
+    l.songIds.length > 1
+      ? h(
+          "p",
+          { class: "hint" },
+          byKnown
+            ? "Schuif van rood (ken ik nog niet) naar groen (ken ik goed). De volgorde past zich aan als je de lijst opnieuw opent of omschakelt."
+            : "Sleep aan ⠿ om de volgorde te wijzigen. Schuif van rood (ken ik nog niet) naar groen (ken ik goed)."
+        )
+      : l.songIds.length
+        ? h("p", { class: "hint" }, "Schuif van rood (ken ik nog niet) naar groen (ken ik goed).")
+        : null
   );
 }
 

@@ -71,6 +71,8 @@ export async function openSong(songId, opts = {}) {
 
   if (opts.setlistId) {
     st.list = await getSetlist(opts.setlistId);
+    // Getoonde volgorde (bijv. op kennis) i.p.v. de eigen volgorde van de lijst.
+    if (st.list && opts.order) st.list = { ...st.list, songIds: [...opts.order] };
     st.listIndex = opts.index || 0;
   } else if (!opts.keepList) {
     st.list = null;
@@ -859,14 +861,14 @@ async function updateQuickBtn() {
 async function openQuick() {
   const id = S().quickSong;
   if (!id || !st.song || id === st.song.id) return;
-  const back = { id: st.song.id, page: st.page, listId: st.list ? st.list.id : null, index: st.listIndex, title: st.song.title };
+  const back = { id: st.song.id, page: st.page, listId: st.list ? st.list.id : null, order: st.list ? st.list.songIds : null, index: st.listIndex, title: st.song.title };
   await openSong(id, { quickBack: back });
 }
 
 async function quickReturn() {
   const b = st.quickBack;
   if (!b) return;
-  await openSong(b.id, b.listId ? { setlistId: b.listId, index: b.index, page: b.page } : { page: b.page });
+  await openSong(b.id, b.listId ? { setlistId: b.listId, order: b.order, index: b.index, page: b.page } : { page: b.page });
 }
 
 function updateQuickBack() {

@@ -4,7 +4,8 @@ const KEY = "muzivotheek.settings";
 
 export const DEFAULTS = {
   theme: "auto", // auto | light | dark
-  sort: "title", // title | composer | added | opened | played
+  sort: "title", // title | composer | added | opened | played | known
+  listOrder: "own", // afspeellijst tonen in: own (eigen volgorde) | known (kennis, rood eerst)
   sortDesc: false,
   libView: "list", // list | grid
   viewMode: "single", // single | double | auto (liggend = twee) | scroll
