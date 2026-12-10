@@ -35,6 +35,7 @@ export const DEFAULTS = {
   metroAccent: true,
   metroBeats: 4,
   tunerRef: 440,
+  pagesSize: 1, // "Pagina's bewerken": grootte van de pagina's (0 = heel klein … 4 = één per rij)
   quickSong: null, // id van het sneltoets-nummer (knop bovenin)
   tunerTranspose: 0, // 0 = C, 2 = Bes, -3 = Es (9), 7 = F
 };

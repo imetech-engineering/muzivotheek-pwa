@@ -3221,8 +3221,13 @@ body.cam-open {
 }
 .pg-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  /* --pg-min: grootte-stap (js/pages.js); 100% = één per rij */
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--pg-min, 160px), 100%), 1fr));
   gap: 14px;
+}
+.pg-grid.one {
+  max-width: 860px;
+  margin: 0 auto;
 }
 .pg-tile {
   position: relative;
@@ -3244,8 +3249,9 @@ body.cam-open {
 .pg-tile.is-new::after {
   content: "nieuw";
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 11px;
   font-weight: 700;
   color: #fff;
@@ -3262,6 +3268,11 @@ body.cam-open {
 .pg-img {
   max-width: 100%;
   max-height: 100%;
+  width: auto;
+  height: auto;
+  min-width: 40%;
+  min-height: 40%;
+  object-fit: contain;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
@@ -3395,7 +3406,6 @@ body.cam-open {
     margin-right: 0;
   }
   .pg-grid {
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 10px;
   }
 }
@@ -3466,5 +3476,183 @@ button.v-count:active {
 @media (max-width: 460px) {
   .vbtn.v-pagesbtn {
     display: none;
+  }
+}
+
+/* Grootte −/+ naast de uitleg */
+.pg-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+.pg-tools .pg-hint {
+  flex: 1;
+  margin: 0;
+  text-align: left;
+}
+.pg-zoomctl {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--card);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  padding: 2px;
+  flex: none;
+}
+.pg-zoomctl span {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-2);
+  padding: 0 4px;
+}
+.pg-zbtn {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+.pg-zbtn:active {
+  background: var(--card-2);
+}
+.pg-zbtn:disabled {
+  opacity: 0.3;
+}
+@media (max-width: 480px) {
+  .pg-zoomctl span {
+    display: none;
+  }
+}
+/* Vergrootglas op een pagina */
+.pg-zoom {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  display: grid;
+  place-items: center;
+}
+.pg-zoom .ic {
+  width: 20px;
+  height: 20px;
+}
+
+/* Groot bekijken */
+.pg-pv {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #1c1e25;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pg-pv.show {
+  opacity: 1;
+}
+.pg-pv-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + var(--safe-t)) 12px 8px;
+}
+.pg-pv-head .icon-btn {
+  color: #fff;
+}
+.pg-pv-label {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-size: 17px;
+}
+.pg-pv-sp {
+  width: 44px;
+}
+.pg-pv-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  padding: 6px 60px 12px;
+  touch-action: none;
+  display: flex;
+}
+.pg-pv-img {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+/* Gecentreerd en passend binnen het vak, verhouding blijft. */
+.pg-pv-img > img,
+.pg-pv-img > canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+}
+.pg-pv-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.pg-pv-nav.prev {
+  left: 6px;
+}
+.pg-pv-nav.next {
+  right: 6px;
+}
+.pg-pv-nav:disabled {
+  opacity: 0.2;
+}
+.pg-pv-bar {
+  background: #15171d;
+  box-shadow: none;
+}
+.pg-pv-bar .pg-act {
+  color: #fff;
+}
+.pg-pv-bar .pg-act:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+.pg-pv-bar .pg-act.danger {
+  color: #ff7b8b;
+}
+@media (max-width: 480px) {
+  .pg-pv-stage {
+    padding: 6px 8px 12px;
+  }
+  .pg-pv-nav {
+    top: auto;
+    bottom: 18px;
+    transform: none;
+    background: rgba(0, 0, 0, 0.45);
   }
 }
