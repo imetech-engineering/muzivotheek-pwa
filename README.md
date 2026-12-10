@@ -28,6 +28,9 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
 - **Pagina's bewerken**: overzicht van alle pagina's. Erin via de knop *Pagina's* bovenin de lezer (niet op smalle
   telefoons), de paginateller onderin de lezer (▦ 1 / 3), of het menu van een nummer (*Pagina's bewerken*). Opent ook
   vanzelf na *meerdere foto's → één nummer* en na *Samenvoegen*, om volgorde en draaiing te controleren.
+  **Grootte** in stappen met −/+ (of knijpen met twee vingers, of Ctrl+scrollwiel), van heel klein tot één pagina
+  per rij; de keuze wordt onthouden en de pagina's worden op die grootte scherp getekend. **Groot bekijken**: 🔍 op een
+  pagina of dubbeltik; daar vegen of pijlen naar vorige/volgende, en draaien, eerder/later en verwijderen.
   Tik = selecteren; vasthouden en slepen = verplaatsen (muis: slepen); ↻ op een pagina = draaien. Met een selectie:
   linksom/rechtsom, eerder/later, verwijderen. De +-tegel achteraan voegt pagina's toe (foto's, scannen met telefoon
   of PDF); ze komen achteraan en zijn geselecteerd, dus meteen te verplaatsen. Niets wordt bewaard tot *Opslaan*
