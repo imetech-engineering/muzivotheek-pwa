@@ -7,6 +7,7 @@
 import { db } from "./db.js";
 import { loadPdf, renderPage, pageAspect, findContentBox } from "./pdf.js";
 import { getSong, saveSong, saveSongQuiet, markOpened, rotatePages } from "./library.js";
+import { editPages, pagesOpen } from "./pages.js";
 import { getSetlist } from "./setlists.js";
 import { settings, setSetting } from "./settings.js";
 import { loadInk, saveInk, drawInk, hitTest, strokeBounds, isHairpin, hairpinLength, hairpinEnd, setHairpinLength, STAMP_GROUPS, STAMP_SIZES, COLORS, YELLOW, loadMusicFont } from "./ink.js";
@@ -134,7 +135,8 @@ export function closeViewer(fromPop = false) {
 }
 
 window.addEventListener("popstate", () => {
-  if (st.open) closeViewer(true);
+  // Terug vanuit "Pagina's bewerken" sluit alleen dat scherm.
+  if (st.open && !pagesOpen()) closeViewer(true);
 });
 
 // Android toont bij elke aanvraag voor volledig scherm een uitleg-overlay. Daarom:
@@ -2437,6 +2439,36 @@ async function rotateView(turns) {
   }
 }
 
+// ---------- pagina's bewerken ----------
+
+// Volgorde, draaien, verwijderen, toevoegen. Daarna het nummer opnieuw laden.
+async function editPagesView() {
+  if (!st.song) return;
+  closePanels();
+  const id = st.song.id;
+  flushGeo();
+  const saved = await editPages(id, { selectPage: st.page });
+  if (!saved || !st.open || !st.song || st.song.id !== id) return;
+  st.song = await getSong(id);
+  const blob = await db.get("files", id);
+  st.doc.destroy();
+  st.doc = await loadPdf(blob);
+  st.pages = st.doc.numPages;
+  st.page = Math.min(st.page, st.pages);
+  st.half = false;
+  st.boxes.clear();
+  st.aspects.clear();
+  st.ink.clear();
+  loadGeo();
+  clearCache();
+  st.undo = [];
+  selectStamp(null);
+  cam.x = cam.y = 0;
+  cam.z = 1;
+  await render();
+  updateChrome();
+}
+
 // ---------- scrollstand ----------
 
 // Snelknop: gewone scrollstand aan/uit (terug naar de vorige weergave).
@@ -2607,6 +2639,7 @@ function renderMore(p) {
   const actions = h(
     "div",
     { class: "more-grid" },
+    tile("grid", "Pagina's", false, editPagesView),
     tile("right", "Naar pagina", false, async () => {
       const n = await promptDlg(`Naar pagina (1-${st.pages})`, "", { type: "number" });
       if (n) goto(parseInt(n, 10));
