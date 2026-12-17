@@ -47,6 +47,7 @@ const st = {
   yt: null,
   loopA: null,
   loopB: null,
+  playalong: false, // meespeelbalk onderin open
   penSeen: false,
 };
 
@@ -121,6 +122,7 @@ export function closeViewer(fromPop = false) {
   clearInterval(audioTimer);
   if (st.yt) st.yt.destroy();
   st.yt = null;
+  st.playalong = false;
   flushGeo();
   if (st.doc) st.doc.destroy();
   st.doc = null;
@@ -189,7 +191,7 @@ function buildDom() {
       btn("bookmark", "Bladwijzer", () => togglePanel("marks")),
       btn("pen", "Krabbels", () => (st.tool ? setTool(null) : setTool("pen"))),
       btn("metronome", "Tempo", () => togglePanel("metro")),
-      btn("audio", "Meespelen", () => togglePanel("audio"), "v-audio-btn"),
+      btn("audio", "Meespelen", () => toggleAudio(), "v-audio-btn"),
       btn("scroll", "Scroll", () => toggleScrollMode(), "v-scrollbtn"),
       btn("grid", "Pagina's", () => editPagesView(), "v-pagesbtn"),
       btn("more", "Meer", () => togglePanel("more"))
@@ -212,7 +214,9 @@ function buildDom() {
   const scrollPill = h("div", { class: "v-scrollpill", id: "v-scrollpill", hidden: true });
   const quickBack = h("button", { type: "button", class: "v-return v-quickback", id: "v-quickback", hidden: true, onclick: () => quickReturn() });
 
-  const ytBox = h("div", { class: "v-yt-box", id: "v-yt-box" }, h("div", { id: "v-yt-frame" }));
+  const ytBox = h("div", { class: "v-yt-box", id: "v-yt-box" }, h("div", { class: "vy-wrap", id: "v-yt-wrap" }, h("div", { id: "v-yt-frame" })));
+  ytBox.prepend(ytGrip(ytBox));
+  const mini = h("div", { class: "v-mini", id: "v-mini", hidden: true });
   const badge = h("div", { class: "v-badge", id: "v-badge", role: "status" });
   attachBadge(badge);
   // Bladeren tijdens krabbelen: vaste pijlen links en rechts (vegen tekent dan).
@@ -220,7 +224,8 @@ function buildDom() {
     h("button", { type: "button", class: "v-drawnav left", "aria-label": "Vorige pagina", onclick: () => prev(), html: icon("left") }),
     h("button", { type: "button", class: "v-drawnav right", "aria-label": "Volgende pagina", onclick: () => next(), html: icon("right") }),
   ];
-  r.append(stage, flash, badge, top, bottom, tools, ...drawNav, panel, ytBox, ret, quickBack, scrollPill, h("audio", { id: "v-audio-el", preload: "auto" }));
+  r.append(stage, flash, badge, top, bottom, mini, tools, ...drawNav, panel, ytBox, ret, quickBack, scrollPill, h("audio", { id: "v-audio-el", preload: "auto" }));
+  watchBars();
   attachGestures(stage);
   let lastW = 0;
   let lastH = 0;
@@ -2071,7 +2076,6 @@ function closePanels() {
     p.hidden = true;
     p.dataset.kind = "";
   }
-  showYtBox(false);
 }
 
 function togglePanel(kind) {
@@ -2199,15 +2203,61 @@ function renderMetro(p) {
 
 // ---------- meespelen: opname (mp3) of YouTube ----------
 //
-// Beide bronnen hebben dezelfde bediening (spelen, −10/+10 s, tempo, A-B herhalen).
-// De YouTube-speler blijft in #v-yt-box staan (een iframe verplaatsen herlaadt hem);
-// is het paneel dicht, dan wordt hij onzichtbaar maar speelt hij door.
+// Bediening in een smalle balk onderin (#v-mini), zodat het blad zelf zichtbaar
+// blijft: spelen, −10/+10 s, schuifbalk met tijd, A-B herhalen, tempo. Het blad
+// krimpt mee (de balk bedekt niets). Koppelen en wisselen van bron gaat via ⋯
+// (paneel). YouTube staat klein in een hoek (#v-yt-box), te verslepen naar een
+// andere hoek; een iframe verplaatsen herlaadt hem, dus hij blijft in dat vak.
 
 let audioTimer = 0;
+const YT_CORNER = "muzivotheek.ytCorner";
+const YT_BIG = "muzivotheek.ytBig";
+const MINI_TOP = "muzivotheek.miniTop";
+
+function miniAtTop() {
+  try {
+    return localStorage.getItem(MINI_TOP) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+// Greep links in de balk: slepen naar boven of onder, loslaten = daar vastzetten.
+function miniGrip() {
+  const grip = h("div", { class: "vm-grip", title: "Sleep naar boven of onder", "aria-hidden": "true" }, h("span", { class: "vy-dots" }));
+  let start = null;
+  grip.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    start = e.clientY;
+    $("#v-mini").classList.add("dragging");
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (start == null) return;
+    $("#v-mini").style.translate = `0 ${e.clientY - start}px`;
+  });
+  const end = (e) => {
+    if (start == null) return;
+    start = null;
+    const bar = $("#v-mini");
+    bar.classList.remove("dragging");
+    bar.style.translate = "";
+    const r = root().getBoundingClientRect();
+    const top = e.clientY < r.top + r.height / 2;
+    try {
+      localStorage.setItem(MINI_TOP, top ? "1" : "0");
+    } catch (err) {}
+    root().classList.toggle("mini-top", top);
+  };
+  grip.addEventListener("pointerup", end);
+  grip.addEventListener("pointercancel", end);
+  return grip;
+}
 
 function player() {
   return st.src === "yt" ? st.yt : $("#v-audio-el");
 }
+const hasMedia = () => !!(st.song && (st.song.audioId || st.song.youtube));
 
 function setupAudio() {
   const a = $("#v-audio-el");
@@ -2218,8 +2268,8 @@ function setupAudio() {
   a.removeAttribute("src");
   if (st.yt) st.yt.destroy();
   st.yt = null;
-  const box = $("#v-yt-box");
-  if (box) fill(box, h("div", { id: "v-yt-frame" }));
+  const wrap = $("#v-yt-wrap");
+  if (wrap) fill(wrap, h("div", { id: "v-yt-frame" }));
   st.src = st.song.audioId ? "file" : st.song.youtube ? "yt" : "file";
   if (st.song.audioId) {
     db.get("audio", st.song.audioId).then((rec) => {
@@ -2238,17 +2288,26 @@ function setupAudio() {
     const t = pl.currentTime;
     if (st.loopA != null && st.loopB != null && t >= st.loopB) pl.currentTime = st.loopA;
     const pos = $("#vp-pos");
-    if (pos && !pos._drag) {
-      pos.max = pl.duration || 0;
+    // Tijdens slepen (en even daarna, tot de speler er is) wint de vinger.
+    if (pos && !pos._drag && performance.now() > (pos._hold || 0)) {
+      const d = pl.duration || 0;
+      if (+pos.max !== d) {
+        pos.max = d;
+        markLoop();
+      }
       pos.value = t;
-      $("#vp-time").textContent = fmtTime(t) + " / " + fmtTime(pl.duration);
+      $("#vp-cur").textContent = fmtTime(t);
+      $("#vp-dur").textContent = fmtTime(d);
     }
     const play = $("#vp-play");
     if (play && play._paused !== pl.paused) {
       play._paused = pl.paused;
       play.innerHTML = icon(pl.paused ? "play" : "pause");
+      play.setAttribute("aria-label", pl.paused ? "Afspelen" : "Pauze");
     }
   }, 200);
+  // Volgend nummer in een afspeellijst: balk blijft open als er iets te spelen is.
+  if (st.playalong) hasMedia() ? renderMini() : closeMini();
 }
 
 function ensureYouTube() {
@@ -2259,19 +2318,110 @@ function ensureYouTube() {
   st.yt.ready.catch((e) => toast(e.message, 3000));
 }
 
-// De speler over de lege ruimte in het paneel leggen.
-function showYtBox(show) {
+// Knop "Meespelen" bovenin: balk aan/uit; nog niets gekoppeld = eerst koppelen.
+function toggleAudio() {
+  if (!hasMedia()) return togglePanel("audio");
+  st.playalong ? closeMini() : openMini();
+}
+
+function openMini() {
+  closePanels();
+  st.playalong = true;
+  root().classList.add("playalong");
+  root().classList.toggle("mini-top", miniAtTop());
+  renderMini();
+}
+
+function closeMini() {
+  stopMedia();
+  st.playalong = false;
+  root().classList.remove("playalong", "mini-top");
+  const bar = $("#v-mini");
+  if (bar) {
+    bar.hidden = true;
+    fill(bar);
+  }
+  syncYtBox();
+}
+
+// Ruimte die balken innemen, voor de plek van de video en de knoppen erboven.
+function watchBars() {
+  const ro = new ResizeObserver(() => {
+    const r = root();
+    const mini = $("#v-mini");
+    r.style.setProperty("--mini-h", (mini && !mini.hidden ? mini.offsetHeight : 0) + "px");
+    r.style.setProperty("--vt-h", ($("#v-top") ? $("#v-top").offsetHeight : 0) + "px");
+    r.style.setProperty("--vb-h", ($("#v-bottom") ? $("#v-bottom").offsetHeight : 0) + "px");
+  });
+  ["#v-mini", "#v-top", "#v-bottom"].forEach((s) => $(s) && ro.observe($(s)));
+}
+
+// Video in een hoek tonen zolang de balk open is en de bron YouTube is.
+function syncYtBox() {
   const box = $("#v-yt-box");
   if (!box) return;
+  const show = !!st.playalong && st.src === "yt" && !!st.yt;
   box.classList.toggle("show", show);
   if (!show) return;
-  requestAnimationFrame(() => {
-    const space = $("#v-panel .vp-ytspace");
-    if (!space) return;
-    const r = space.getBoundingClientRect();
-    const rr = root().getBoundingClientRect();
-    Object.assign(box.style, { left: r.left - rr.left + "px", top: r.top - rr.top + "px", width: r.width + "px", height: r.height + "px" });
+  let corner = "tr";
+  try {
+    corner = localStorage.getItem(YT_CORNER) || "tr";
+  } catch (e) {}
+  box.classList.remove("c-tl", "c-tr", "c-bl", "c-br");
+  box.classList.add("c-" + corner);
+  let big = false;
+  try {
+    big = localStorage.getItem(YT_BIG) === "1";
+  } catch (e) {}
+  box.classList.toggle("big", big);
+}
+
+// Video verslepen aan de greep; loslaten = naar de dichtstbijzijnde hoek.
+function ytGrip(box) {
+  const grip = h("div", { class: "vy-grip", title: "Verslepen naar een andere hoek" }, h("span", { class: "vy-dots" }));
+  const size = h("button", {
+    type: "button",
+    class: "vy-size",
+    "aria-label": "Video groter of kleiner",
+    html: icon("expand"),
+    onclick: (e) => {
+      e.stopPropagation();
+      const big = !box.classList.contains("big");
+      box.classList.toggle("big", big);
+      try {
+        localStorage.setItem(YT_BIG, big ? "1" : "0");
+      } catch (e) {}
+    },
   });
+  grip.append(size);
+  let start = null;
+  grip.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".vy-size")) return;
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    start = { x: e.clientX, y: e.clientY };
+    box.classList.add("dragging");
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (!start) return;
+    box.style.translate = `${e.clientX - start.x}px ${e.clientY - start.y}px`;
+  });
+  const end = () => {
+    if (!start) return;
+    start = null;
+    box.classList.remove("dragging");
+    const b = box.getBoundingClientRect();
+    const r = root().getBoundingClientRect();
+    const corner = (b.top + b.height / 2 < r.top + r.height / 2 ? "t" : "b") + (b.left + b.width / 2 < r.left + r.width / 2 ? "l" : "r");
+    box.style.translate = "";
+    try {
+      localStorage.setItem(YT_CORNER, corner);
+    } catch (e) {}
+    syncYtBox();
+  };
+  grip.addEventListener("pointerup", end);
+  grip.addEventListener("pointercancel", end);
+  return grip;
 }
 
 function stopMedia() {
@@ -2279,12 +2429,155 @@ function stopMedia() {
   st.yt && st.yt.pause();
 }
 
+// Naar een tijd springen. Tijdens slepen (final = false) loopt de video/opname
+// mee; YouTube haalt dan nog niets nieuws op (allowSeekAhead), pas bij loslaten.
+function seekTo(pl, t, final) {
+  if (!pl) return;
+  if (pl.seek) pl.seek(t, final);
+  else pl.currentTime = t;
+}
+
+// A-B-stuk als gekleurd blok op de schuifbalk.
+function markLoop() {
+  const mark = $("#vp-loop");
+  const pos = $("#vp-pos");
+  if (!mark || !pos) return;
+  const d = +pos.max || 0;
+  if (st.loopA == null || !d) return (mark.hidden = true);
+  const a = st.loopA / d;
+  const b = st.loopB != null ? st.loopB / d : a;
+  mark.hidden = false;
+  // Zelfde rekensom als de duim van de schuifbalk (± 20 px breed).
+  mark.style.left = `calc(10px + (100% - 20px) * ${a})`;
+  mark.style.width = st.loopB != null ? `calc((100% - 20px) * ${b - a})` : "3px";
+}
+
+function renderMini() {
+  const bar = $("#v-mini");
+  if (!bar) return;
+  bar.hidden = false;
+  if (st.src === "yt") ensureYouTube();
+  syncYtBox();
+  const pl = player();
+  if (!pl) {
+    fill(
+      bar,
+      miniGrip(),
+      h("span", { class: "vm-msg" }, navigator.onLine ? "Deze YouTube-link werkt niet." : "YouTube werkt alleen met internet."),
+      h("button", { type: "button", class: "vbtn vm-b", "aria-label": "Instellen", onclick: () => togglePanel("audio"), html: icon("more") }),
+      h("button", { type: "button", class: "vbtn vm-b", "aria-label": "Meespelen sluiten", onclick: closeMini, html: icon("close") })
+    );
+    return;
+  }
+
+  const play = h("button", {
+    type: "button",
+    id: "vp-play",
+    class: "vm-play",
+    "aria-label": pl.paused ? "Afspelen" : "Pauze",
+    html: icon(pl.paused ? "play" : "pause"),
+    onclick: () => (pl.paused ? pl.play() : pl.pause()),
+  });
+  play._paused = pl.paused;
+  const skip = (d, label) =>
+    h("button", { type: "button", class: "vbtn vm-b vm-skip", "aria-label": label, onclick: () => seekTo(pl, Math.max(0, pl.currentTime + d), true) }, (d < 0 ? "−" : "+") + Math.abs(d));
+
+  const cur = h("span", { class: "vm-t", id: "vp-cur" }, fmtTime(pl.currentTime || 0));
+  const dur = h("span", { class: "vm-t", id: "vp-dur" }, fmtTime(pl.duration || 0));
+  const pos = h("input", { type: "range", id: "vp-pos", "aria-label": "Positie", min: 0, step: 0.1, max: pl.duration || 0, value: pl.currentTime || 0 });
+  const tip = h("div", { class: "vm-tip", hidden: true });
+  const loop = h("div", { class: "vm-loop", id: "vp-loop", hidden: true });
+
+  // Tijd boven de vinger tonen en de video/opname meteen mee laten lopen.
+  let lastSeek = 0;
+  const showTip = () => {
+    const d = +pos.max || 0;
+    const v = +pos.value;
+    tip.style.left = `calc(10px + (100% - 20px) * ${d ? v / d : 0})`;
+    tip.textContent = fmtTime(v);
+    cur.textContent = fmtTime(v);
+  };
+  const drag = () => {
+    pos._drag = true;
+    tip.hidden = false;
+    showTip();
+    const now = performance.now();
+    if (now - lastSeek > (st.src === "yt" ? 200 : 50)) {
+      lastSeek = now;
+      seekTo(pl, +pos.value, false);
+    }
+  };
+  const release = () => {
+    if (!pos._drag) return;
+    pos._drag = false;
+    tip.hidden = true;
+    pos._hold = performance.now() + 700;
+    seekTo(pl, +pos.value, true);
+  };
+  pos.addEventListener("pointerdown", drag);
+  pos.addEventListener("input", drag);
+  pos.addEventListener("change", release);
+  pos.addEventListener("pointerup", release);
+  pos.addEventListener("pointercancel", release);
+
+  const loopBtn = (label, which) =>
+    h(
+      "button",
+      {
+        type: "button",
+        class: "vbtn vm-b vm-ab" + (st[which] != null ? " on" : ""),
+        "aria-label": `Herhalen: punt ${label}` + (st[which] != null ? " (" + fmtTime(st[which]) + ", tik = wissen)" : ""),
+        title: st[which] != null ? `${label} = ${fmtTime(st[which])} (tik = wissen)` : `Punt ${label} hier zetten`,
+        onclick: () => {
+          st[which] = st[which] == null ? pl.currentTime : null;
+          if (which === "loopA" && st.loopA == null) st.loopB = null;
+          if (st.loopA != null && st.loopB != null && st.loopB <= st.loopA) st.loopB = null;
+          renderMini();
+        },
+      },
+      label
+    );
+
+  const rates = st.src === "yt" ? [0.5, 0.75, 1, 1.25, 1.5] : [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25];
+  const speed = h(
+    "select",
+    { class: "vm-speed", "aria-label": "Tempo", onchange: (e) => (pl.playbackRate = +e.target.value) },
+    rates.map((v) => h("option", { value: v, selected: Math.abs((pl.playbackRate || 1) - v) < 0.01 }, Math.round(v * 100) + "%"))
+  );
+
+  fill(
+    bar,
+    miniGrip(),
+    h("div", { class: "vm-ctl" }, skip(-10, "10 seconden terug"), play, skip(10, "10 seconden verder")),
+    h("div", { class: "vm-seek" }, cur, h("div", { class: "vm-track" }, loop, pos, tip), dur),
+    h(
+      "div",
+      { class: "vm-ctl" },
+      loopBtn("A", "loopA"),
+      loopBtn("B", "loopB"),
+      speed,
+      h("button", { type: "button", class: "vbtn vm-b", "aria-label": "Meespelen instellen", title: "Opname of YouTube kiezen", onclick: () => togglePanel("audio"), html: icon("more") }),
+      h("button", { type: "button", class: "vbtn vm-b", "aria-label": "Meespelen sluiten", title: "Sluiten (stopt)", onclick: closeMini, html: icon("close") })
+    )
+  );
+  markLoop();
+}
+
+// Paneel: opname/YouTube koppelen en kiezen. Spelen gaat via de balk onderin.
 function renderAudio(p) {
   const hasFile = !!st.song.audioId;
   const hasYt = !!st.song.youtube;
   if (!hasFile && hasYt) st.src = "yt";
   if (hasFile && !hasYt) st.src = "file";
 
+  // Na koppelen meteen de balk openen.
+  const linked = (src, msg) => {
+    setupAudio();
+    st.src = src;
+    updateChrome();
+    openMini();
+    if (msg) toast(msg, 1500);
+  };
   const fileIn = h("input", {
     type: "file",
     accept: "audio/*,.mp3,.m4a,.wav,.ogg",
@@ -2293,11 +2586,7 @@ function renderAudio(p) {
       const f = e.target.files[0];
       if (!f) return;
       await attachAudio(st.song, f);
-      setupAudio();
-      st.src = "file";
-      updateChrome();
-      renderAudio(p);
-      toast("Opname gekoppeld");
+      linked("file", "Opname gekoppeld");
     },
   });
   const setYt = async () => {
@@ -2306,8 +2595,8 @@ function renderAudio(p) {
     if (v && !parseYouTube(v)) return toast("Dat is geen geldige YouTube-link", 3000);
     st.song.youtube = v || "";
     await saveSong(st.song);
+    if (v) return linked("yt");
     setupAudio();
-    st.src = v ? "yt" : st.src;
     updateChrome();
     renderAudio(p);
   };
@@ -2325,18 +2614,13 @@ function renderAudio(p) {
         if (!link) return;
         st.song.youtube = link;
         await saveSong(st.song);
-        setupAudio();
-        st.src = "yt";
-        updateChrome();
-        renderAudio(p);
-        toast("YouTube gekoppeld", 1500);
+        linked("yt", "YouTube gekoppeld");
       },
       html: icon("search") + "<span>Zoek op YouTube</span>",
     })
   );
 
   if (!hasFile && !hasYt) {
-    showYtBox(false);
     fill(p, panelHead("Meespelen"), h("p", { class: "muted" }, "Koppel een opname (mp3) of een YouTube-video om mee te spelen."), linkRow);
     return;
   }
@@ -2347,54 +2631,29 @@ function renderAudio(p) {
           "div",
           { class: "seg" },
           [["file", "Opname"], ["yt", "YouTube"]].map(([v, l]) =>
-            h("button", { type: "button", class: st.src === v ? "on" : "", onclick: () => { if (st.src !== v) { stopMedia(); st.src = v; st.loopA = st.loopB = null; renderAudio(p); } } }, l)
+            h("button", {
+              type: "button",
+              class: st.src === v ? "on" : "",
+              onclick: () => {
+                if (st.src === v) return;
+                stopMedia();
+                st.src = v;
+                st.loopA = st.loopB = null;
+                renderAudio(p);
+                if (st.playalong) renderMini();
+              },
+            }, l)
           )
         )
       : null;
 
-  if (st.src === "yt") {
-    ensureYouTube();
-    showYtBox(true);
-  } else showYtBox(false);
-
-  const pl = player();
-  const play = h("button", { type: "button", id: "vp-play", class: "btn primary", html: icon("play"), onclick: () => { pl.paused ? pl.play() : pl.pause(); } });
-  const pos = h("input", { type: "range", id: "vp-pos", min: 0, step: 0.1, max: pl.duration || 0, value: pl.currentTime || 0, class: "block" });
-  pos.addEventListener("pointerdown", () => (pos._drag = true));
-  pos.addEventListener("change", () => { pl.currentTime = +pos.value; pos._drag = false; });
-  const loopBtn = (label, which) =>
-    h("button", {
-      type: "button",
-      class: "btn" + (st[which] != null ? " on" : ""),
-      onclick: () => {
-        st[which] = st[which] == null ? pl.currentTime : null;
-        if (st.loopA != null && st.loopB != null && st.loopB <= st.loopA) st.loopB = null;
-        renderAudio(p);
-      },
-    }, label + (st[which] != null ? " " + fmtTime(st[which]) : ""));
-  const rates = st.src === "yt" ? [0.5, 0.75, 1, 1.25, 1.5] : [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25];
-  const speed = h(
-    "select",
-    { class: "field small", "aria-label": "Tempo", onchange: (e) => (pl.playbackRate = +e.target.value) },
-    rates.map((v) => h("option", { value: v, selected: Math.abs((pl.playbackRate || 1) - v) < 0.01 }, Math.round(v * 100) + "%"))
-  );
   fill(
     p,
     panelHead("Meespelen"),
     tabs,
-    st.src === "yt" ? h("div", { class: "vp-ytspace" }) : null,
-    st.src === "yt" && !navigator.onLine ? h("p", { class: "muted" }, "YouTube werkt alleen met internet.") : null,
-    pos,
-    h("div", { class: "vp-time", id: "vp-time" }, fmtTime(pl.currentTime || 0) + " / " + fmtTime(pl.duration || 0)),
-    h(
-      "div",
-      { class: "metro-row" },
-      h("button", { type: "button", class: "btn", "aria-label": "10 seconden terug", onclick: () => (pl.currentTime = Math.max(0, pl.currentTime - 10)) }, "−10s"),
-      play,
-      h("button", { type: "button", class: "btn", "aria-label": "10 seconden verder", onclick: () => (pl.currentTime = pl.currentTime + 10) }, "+10s"),
-      speed
-    ),
-    h("div", { class: "metro-row" }, h("span", { class: "muted" }, "Herhaal"), loopBtn("A", "loopA"), loopBtn("B", "loopB")),
+    st.playalong
+      ? h("p", { class: "muted" }, "De bediening staat in de balk. Sleep de balk aan het greepje naar boven of onder, en de video aan zijn randje naar een andere hoek.")
+      : h("button", { type: "button", class: "btn primary block", onclick: openMini, html: icon("play") + "<span>Meespelen</span>" }),
     linkRow
   );
 }
@@ -2534,8 +2793,8 @@ function updateBadge(text) {
   b.hidden = !S().pageBadge;
   b.textContent = text;
   const pos = S().pageBadgePos || { x: 0.93, y: 0.86 };
-  b.style.left = pos.x * 100 + "%";
-  b.style.top = pos.y * 100 + "%";
+  b.style.setProperty("--bx", pos.x);
+  b.style.setProperty("--by", pos.y);
   b.style.fontSize = BADGE_SIZES[S().pageBadgeSize ?? 1] + "px";
 }
 
@@ -2551,11 +2810,12 @@ function attachBadge(b) {
     e.stopPropagation();
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.moved = true;
     if (!d.moved) return;
-    const r = root().getBoundingClientRect();
+    // Binnen het blad (zonder de meespeelbalk), zodat hij nooit onder de balk valt.
+    const r = $("#v-stage").getBoundingClientRect();
     const x = Math.min(0.97, Math.max(0.03, (e.clientX - r.left) / r.width));
     const y = Math.min(0.97, Math.max(0.03, (e.clientY - r.top) / r.height));
-    b.style.left = x * 100 + "%";
-    b.style.top = y * 100 + "%";
+    b.style.setProperty("--bx", x);
+    b.style.setProperty("--by", y);
     d.pos = { x: +x.toFixed(3), y: +y.toFixed(3) };
   });
   const end = (e) => {

@@ -48,6 +48,10 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
   blijft bewaard, *Start* speelt in de getoonde volgorde. Ook in de bibliotheek te sorteren op *Kennis*.
 - **Metronoom** (ook in de lezer, tempo per nummer bewaard) en **stemapparaat** (C/B♭/E♭/F).
 - **Meespelen**: opname (mp3) of YouTube-link per nummer, met A-B herhalen, ±10 s en tempo.
+  Bediening in een smalle balk onderin (of bovenin: aan het greepje ⠿ slepen); het blad krimpt mee, dus
+  er valt niets onder. Schuiven op de tijdbalk toont de tijd boven je vinger en de opname/video loopt meteen
+  mee. A-B staat als roze stuk op de balk. YouTube klein in een hoek, aan het randje naar een andere hoek te
+  slepen, ⤢ = groter. Koppelen en wisselen van bron via ⋯. Zie `renderMini` in `js/viewer.js`.
   YouTube via de officiële speler (youtube-nocookie), alleen met internet.
 - **Back-up** als .zip (delen naar Drive/OneDrive) en terugzetten. Bevat nummers, PDF's, krabbels,
   afspeellijsten, audio, instellingen en gekoppelde SharePoint-mappen (link en *volgen*; na terugzetten
@@ -133,6 +137,11 @@ Voor links "Iedereen met de link" haalt de app de map op via een kleine gratis
 tussenservice (Cloudflare Worker, map `worker/`). Geen login en geen beheerder nodig.
 Plaatsen: zie [`worker/README.md`](worker/README.md), daarna het adres in `pwa/config.js`
 bij `proxyUrl`. Links die om inloggen vragen, gaan via de Microsoft-route hieronder.
+
+Mappen die ooit via inloggen zijn gekoppeld (van vóór de tussenservice, of zo teruggezet uit een back-up)
+worden bij *Kiezen* of *Bijwerken* (ook stil bij het opstarten) vanzelf omgezet naar de route zonder account,
+als de link dat toelaat. De nummers worden op bestandsnaam herkend (bij dubbele namen: zelfde map of grootte),
+dus er komt niets dubbel en krabbels en gegevens blijven. Zie `upgradeToProxy` in `js/sharepoint.js`.
 
 ## SharePoint met Microsoft-account (eenmalig instellen)
 

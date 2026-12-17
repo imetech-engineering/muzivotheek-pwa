@@ -2,7 +2,7 @@
 
 import {
   spConfigured, graphConfigured, account, login, logout, token, looksLikeLink, addSource, spSources, saveSource, removeSource,
-  listChildren, listAll, isPdf, isImported, importItems, syncSource, msal, relinkSource,
+  listChildren, listAll, isPdf, isImported, importItems, syncSource, msal, relinkSource, upgradeToProxy,
 } from "./sharepoint.js";
 import { $, h, fill, toast, dialog, confirmDlg, promptDlg, menu } from "./ui.js";
 import { icon } from "./icons.js";
@@ -149,6 +149,11 @@ export async function resumeAfterRedirect() {
 
 async function browse(src) {
   let tok = null;
+  // Oude koppeling via inloggen? Eerst kijken of het nu zonder account kan.
+  if (src.via !== "proxy") {
+    progress("Verbinden met SharePoint…");
+    await upgradeToProxy(src, (t) => progress(t)).finally(done);
+  }
   if (src.via !== "proxy") {
     try {
       tok = await token(true);

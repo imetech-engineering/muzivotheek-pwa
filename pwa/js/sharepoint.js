@@ -9,7 +9,7 @@
 // importeren en bijwerken er niets van merken. Alles is alleen-lezen.
 
 import { db, uid } from "./db.js";
-import { importPdf, findBySrc, replaceFile } from "./library.js";
+import { importPdf, findBySrc, replaceFile, allSongs, saveSongQuiet } from "./library.js";
 
 const CFG = () => window.MUZI_CONFIG || {};
 const SCOPES = ["User.Read", "Files.Read.All"];
@@ -285,6 +285,75 @@ async function resolveAny(link) {
   return { via: "graph", name: item.name, driveId: item.parentReference && item.parentReference.driveId, itemId: item.id, sid };
 }
 
+// ---------- van inloggen naar zonder account ----------
+//
+// Mappen die ooit via inloggen zijn gekoppeld (van vóór de tussenservice, of zo
+// teruggezet uit een back-up) bleven altijd om inloggen vragen. Werkt de link ook
+// zonder account, dan zetten we de map stil om. De nummers krijgen een nieuwe
+// sleutel (Graph-id → pad), gevonden op bestandsnaam, zodat er niets dubbel komt
+// en krabbels, lijsten en gegevens gewoon blijven.
+
+const hostOf = (l) => {
+  try {
+    return new URL(l).hostname;
+  } catch (e) {
+    return "";
+  }
+};
+const canUpgrade = (src) => src.via !== "proxy" && proxyConfigured() && /\.sharepoint\.com$/i.test(hostOf(src.link));
+
+// Bestaande nummers van oldSrc koppelen aan de bestanden (items, met .path) van newSrc.
+async function remapSongs(oldSrc, newSrc, items) {
+  const prefix = `sp:${oldSrc.driveId}:`;
+  const songs = await allSongs();
+  const mine = songs.filter((s) => s.src && s.src.startsWith(prefix));
+  if (!mine.length) return 0;
+  const byName = new Map();
+  for (const it of items) {
+    const k = it.name.toLowerCase();
+    if (!byName.has(k)) byName.set(k, []);
+    byName.get(k).push(it);
+  }
+  const taken = new Set(songs.map((s) => s.src).filter(Boolean));
+  let n = 0;
+  for (const s of mine) {
+    const cands = (byName.get(String(s.fileName || "").toLowerCase()) || []).filter((it) => !taken.has(srcKey(newSrc, it)));
+    // Zelfde naam op meer plekken: dan dezelfde map, of dezelfde grootte.
+    const it = cands.length === 1 ? cands[0] : cands.find((c) => (c.path[0] || "") === (s.folder || "")) || cands.find((c) => c.size && c.size === s.fileSize);
+    if (!it) continue;
+    s.src = srcKey(newSrc, it);
+    // Huidige versie: niet alles opnieuw downloaden. Wijzigingen daarna komen gewoon binnen.
+    s.srcVersion = it.cTag || s.srcVersion;
+    taken.add(s.src);
+    await saveSongQuiet(s);
+    n++;
+  }
+  return n;
+}
+
+// Geeft true als de map nu zonder account werkt.
+export async function upgradeToProxy(src, onProgress) {
+  if (!canUpgrade(src)) return false;
+  let d;
+  try {
+    d = await proxy("list", { link: src.link });
+  } catch (e) {
+    return false; // vraagt echt om inloggen, of geen verbinding: zoals het was
+  }
+  const next = { ...src, via: "proxy", driveId: hostOf(src.link), itemId: d.path, sid: null };
+  let items;
+  try {
+    items = await listAll(next, next.itemId, null, [], (p) => onProgress && onProgress("Omzetten: " + p));
+  } catch (e) {
+    return false;
+  }
+  const n = await remapSongs(src, next, items);
+  Object.assign(src, next);
+  await saveSource(src, { quiet: true });
+  console.info(`SharePoint: "${src.name}" werkt nu zonder inloggen (${n} nummers omgezet)`);
+  return true;
+}
+
 export async function addSource(link) {
   const r = await resolveAny(link);
   const src = { id: uid(), type: "sp", link: link.trim(), follow: false, added: Date.now(), lastSync: 0, ...r };
@@ -296,6 +365,11 @@ export async function addSource(link) {
 // Nummers, krabbels en "volgen" blijven; zelfde bestanden worden herkend.
 export async function relinkSource(src, link) {
   const r = await resolveAny(link);
+  // Was via inloggen, nu zonder account: nummers meenemen naar de nieuwe sleutels.
+  if (src.via !== "proxy" && r.via === "proxy") {
+    const next = { ...src, ...r, link: link.trim() };
+    await remapSongs(src, next, await listAll(next, next.itemId, null));
+  }
   Object.assign(src, { link: link.trim(), broken: false, ...r });
   await db.put("sources", src.id, src);
   return src;
@@ -340,6 +414,7 @@ export async function importItems(src, items, onProgress) {
 
 // Bijwerken: gewijzigde nummers vervangen; bij "volgen" ook nieuwe toevoegen.
 export async function syncSource(src, { interactive = false, onProgress } = {}) {
+  if (src.via !== "proxy") await upgradeToProxy(src, onProgress);
   const tok = src.via === "proxy" ? null : await token(interactive);
   if (!tok && src.via !== "proxy") return { added: 0, updated: 0, needLogin: true };
   let all;
