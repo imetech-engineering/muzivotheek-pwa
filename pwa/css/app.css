@@ -2022,18 +2022,237 @@ body.viewing .update-bar {
 .empty .btn.second { margin-top: 12px; }
 
 /* ---------- meespelen (mp3 / YouTube) ---------- */
+/* Balk onderin (of bovenin): het blad krimpt mee, dus niets valt eronder. */
+.viewer {
+  --mini-h: 0px;
+  --vt-h: 64px;
+  --vb-h: 68px;
+}
+.viewer.playalong .v-stage {
+  bottom: var(--mini-h);
+}
+.viewer.playalong.mini-top .v-stage {
+  top: var(--mini-h);
+  bottom: 0;
+}
+.viewer.playalong:not(.mini-top) .v-bottom {
+  bottom: var(--mini-h);
+  padding-bottom: 8px;
+}
+.viewer.playalong.mini-top .v-top {
+  top: var(--mini-h);
+  padding-top: 6px;
+}
+.viewer.playalong:not(.mini-top) .v-tools {
+  bottom: calc(var(--mini-h) + 10px);
+}
+.viewer.playalong:not(.mini-top) .v-return {
+  bottom: calc(var(--mini-h) + 90px);
+}
+.viewer.playalong:not(.mini-top) .v-quickback {
+  bottom: calc(var(--mini-h) + 150px);
+}
+.viewer.playalong:not(.mini-top) .v-scrollpill {
+  bottom: calc(var(--mini-h) + 24px);
+}
+.viewer.playalong:not(.mini-top).chrome .v-scrollpill {
+  bottom: calc(var(--mini-h) + var(--vb-h) + 16px);
+}
+.viewer.playalong.mini-top .v-panel {
+  top: calc(var(--mini-h) + var(--vt-h) + 12px);
+}
+.viewer.playalong .v-audio-btn {
+  color: var(--pink);
+}
+.v-mini {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px calc(6px + var(--safe-b)) 4px;
+  background: rgba(22, 24, 32, 0.96);
+  color: #fff;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.25);
+  touch-action: none;
+}
+.viewer.mini-top .v-mini {
+  bottom: auto;
+  top: 0;
+  padding: calc(6px + var(--safe-t)) 10px 6px 4px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.v-mini[hidden] {
+  display: none;
+}
+.v-mini.dragging {
+  opacity: 0.85;
+  z-index: 14;
+}
+.vm-grip {
+  flex: none;
+  align-self: stretch;
+  width: 26px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+.vy-dots {
+  width: 10px;
+  height: 18px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 1.6px, transparent 2px) 0 0 / 5px 6px;
+}
+.vm-ctl {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.vm-b {
+  min-width: 42px;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.vm-skip {
+  font-variant-numeric: tabular-nums;
+}
+.vm-ab.on {
+  background: var(--pink);
+  color: #fff;
+}
+.vm-play {
+  width: 48px;
+  height: 48px;
+  margin: 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.vm-play .ic {
+  width: 24px;
+  height: 24px;
+}
+.vm-seek {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vm-t {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+  min-width: 36px;
+  text-align: center;
+}
+.vm-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+}
+.vm-track input {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+}
+.vm-loop {
+  position: absolute;
+  top: 50%;
+  height: 14px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: rgba(196, 31, 110, 0.45);
+  pointer-events: none;
+}
+.vm-tip {
+  position: absolute;
+  bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #fff;
+  color: #111;
+  font-weight: 800;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.viewer.mini-top .vm-tip {
+  bottom: auto;
+  top: 100%;
+  margin: 4px 0 0;
+}
+.vm-speed {
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+}
+.vm-speed option {
+  color: #111;
+}
+.vm-msg {
+  flex: 1;
+  opacity: 0.85;
+}
+/* Smal scherm: schuifbalk op een eigen regel. */
+@media (max-width: 640px) {
+  .v-mini {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .vm-grip {
+    align-self: center;
+    height: 40px;
+  }
+  .vm-seek {
+    order: -1;
+    flex: 1 1 calc(100% - 32px);
+  }
+  .vm-ctl:last-child {
+    margin-left: auto;
+  }
+  .vm-b {
+    min-width: 38px;
+  }
+}
+
+/* Video klein in een hoek; aan het randje te verslepen. */
 .v-yt-box {
   position: absolute;
-  z-index: 13;
+  z-index: 11;
   left: -10000px;
   top: 0;
-  width: 320px;
-  height: 180px;
+  width: min(356px, 60vw);
   border-radius: 12px;
   overflow: hidden;
   background: #000;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   opacity: 0;
   pointer-events: none;
+  transition: top 0.2s, bottom 0.2s;
+}
+.v-yt-box.big {
+  width: min(512px, 80vw);
 }
 .v-yt-box.show {
   opacity: 1;
@@ -2042,18 +2261,93 @@ body.viewing .update-bar {
 .v-yt-box:not(.show) {
   left: -10000px !important;
 }
-.v-yt-box iframe {
+.v-yt-box.dragging {
+  transition: none;
+  opacity: 0.9;
+}
+.vy-wrap {
+  aspect-ratio: 16 / 9;
+}
+.vy-wrap iframe,
+.vy-wrap > div {
   width: 100%;
   height: 100%;
   border: 0;
   display: block;
 }
-.vp-ytspace {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  margin: 6px 0 4px;
-  border-radius: 12px;
-  background: #000;
+.vy-grip {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: #23252d;
+  cursor: grab;
+  touch-action: none;
+}
+.vy-dots {
+  transform: rotate(90deg);
+}
+.vy-size {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  width: 34px;
+  height: 26px;
+  border: 0;
+  background: none;
+  color: #fff;
+  opacity: 0.8;
+  display: grid;
+  place-items: center;
+}
+.vy-size .ic {
+  width: 16px;
+  height: 16px;
+}
+.v-yt-box.show.c-tl,
+.v-yt-box.show.c-bl {
+  left: 12px;
+  right: auto;
+}
+.v-yt-box.show.c-tr,
+.v-yt-box.show.c-br {
+  left: auto;
+  right: 12px;
+}
+.v-yt-box.c-tl,
+.v-yt-box.c-tr {
+  top: calc(var(--safe-t) + 12px);
+  bottom: auto;
+}
+.v-yt-box.c-bl,
+.v-yt-box.c-br {
+  top: auto;
+  bottom: calc(var(--mini-h) + 12px);
+}
+.viewer.mini-top .v-yt-box.c-tl,
+.viewer.mini-top .v-yt-box.c-tr {
+  top: calc(var(--mini-h) + 12px);
+}
+.viewer.mini-top .v-yt-box.c-bl,
+.viewer.mini-top .v-yt-box.c-br {
+  bottom: calc(var(--safe-b) + 12px);
+}
+.viewer.chrome .v-yt-box.c-tl,
+.viewer.chrome .v-yt-box.c-tr {
+  top: calc(var(--vt-h) + 12px);
+}
+.viewer.chrome.mini-top .v-yt-box.c-tl,
+.viewer.chrome.mini-top .v-yt-box.c-tr {
+  top: calc(var(--mini-h) + var(--vt-h) + 12px);
+}
+.viewer.chrome:not(.mini-top) .v-yt-box.c-bl,
+.viewer.chrome:not(.mini-top) .v-yt-box.c-br {
+  bottom: calc(var(--mini-h) + var(--vb-h) + 12px);
+}
+.viewer.chrome.mini-top .v-yt-box.c-bl,
+.viewer.chrome.mini-top .v-yt-box.c-br {
+  bottom: calc(var(--vb-h) + 12px);
 }
 .seg {
   display: flex;
@@ -2181,6 +2475,8 @@ textarea {
 /* ---------- paginanummer ---------- */
 .v-badge {
   position: absolute;
+  left: calc(var(--bx, 0.93) * 100%);
+  top: calc(var(--by, 0.86) * 100%);
   z-index: 11; /* boven de knoppenbalken, zodat hij altijd te pakken is */
   transform: translate(-50%, -50%);
   background: rgba(22, 24, 32, 0.72);
@@ -3654,5 +3950,42 @@ button.v-count:active {
     bottom: 18px;
     transform: none;
     background: rgba(0, 0, 0, 0.45);
+  }
+}
+/* Verborgen boven-/onderbalk vangt geen tikken (kan nu over de meespeelbalk liggen). */
+.viewer:not(.chrome) .v-top,
+.viewer:not(.chrome) .v-bottom {
+  pointer-events: none;
+}
+/* Paginanummer en meespeelbalk: het nummer blijft binnen het blad. */
+.viewer.playalong .v-badge {
+  top: calc((100% - var(--mini-h)) * var(--by, 0.86));
+}
+.viewer.playalong.mini-top .v-badge {
+  top: calc(var(--mini-h) + (100% - var(--mini-h)) * var(--by, 0.86));
+}
+/* Telefoon: greep en schuifbalk op één regel, knoppen eronder. */
+@media (max-width: 640px) {
+  .vm-grip {
+    order: -2;
+  }
+  .vm-seek {
+    flex: 1 1 calc(100% - 40px);
+  }
+  .v-mini {
+    padding-left: 2px;
+    padding-right: 6px;
+  }
+  .vm-b {
+    min-width: 34px;
+    padding: 0 4px;
+  }
+  .vm-play {
+    width: 44px;
+    height: 44px;
+    margin: 0 2px;
+  }
+  .vm-speed {
+    padding: 0 2px;
   }
 }

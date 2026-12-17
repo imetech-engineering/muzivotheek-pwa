@@ -91,6 +91,10 @@ export class YouTubePlayer {
   set currentTime(t) {
     this.p && this.p.seekTo(Math.max(0, t), true);
   }
+  // final = false tijdens slepen: beeld loopt mee, nog niets nieuws ophalen.
+  seek(t, final = true) {
+    this.p && this.p.seekTo && this.p.seekTo(Math.max(0, t), !!final);
+  }
   get duration() {
     return this.p && this.p.getDuration ? this.p.getDuration() : 0;
   }

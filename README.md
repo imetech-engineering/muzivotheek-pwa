@@ -48,6 +48,10 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
   blijft bewaard, *Start* speelt in de getoonde volgorde. Ook in de bibliotheek te sorteren op *Kennis*.
 - **Metronoom** (ook in de lezer, tempo per nummer bewaard) en **stemapparaat** (C/B♭/E♭/F).
 - **Meespelen**: opname (mp3) of YouTube-link per nummer, met A-B herhalen, ±10 s en tempo.
+  Bediening in een smalle balk onderin (of bovenin: aan het greepje ⠿ slepen); het blad krimpt mee, dus
+  er valt niets onder. Schuiven op de tijdbalk toont de tijd boven je vinger en de opname/video loopt meteen
+  mee. A-B staat als roze stuk op de balk. YouTube klein in een hoek, aan het randje naar een andere hoek te
+  slepen, ⤢ = groter. Koppelen en wisselen van bron via ⋯. Zie `renderMini` in `js/viewer.js`.
   YouTube via de officiële speler (youtube-nocookie), alleen met internet.
 - **Back-up** als .zip (delen naar Drive/OneDrive) en terugzetten. Bevat nummers, PDF's, krabbels,
   afspeellijsten, audio, instellingen en gekoppelde SharePoint-mappen (link en *volgen*; na terugzetten
