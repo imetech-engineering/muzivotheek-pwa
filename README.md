@@ -138,6 +138,11 @@ tussenservice (Cloudflare Worker, map `worker/`). Geen login en geen beheerder n
 Plaatsen: zie [`worker/README.md`](worker/README.md), daarna het adres in `pwa/config.js`
 bij `proxyUrl`. Links die om inloggen vragen, gaan via de Microsoft-route hieronder.
 
+Mappen die ooit via inloggen zijn gekoppeld (van vóór de tussenservice, of zo teruggezet uit een back-up)
+worden bij *Kiezen* of *Bijwerken* (ook stil bij het opstarten) vanzelf omgezet naar de route zonder account,
+als de link dat toelaat. De nummers worden op bestandsnaam herkend (bij dubbele namen: zelfde map of grootte),
+dus er komt niets dubbel en krabbels en gegevens blijven. Zie `upgradeToProxy` in `js/sharepoint.js`.
+
 ## SharePoint met Microsoft-account (eenmalig instellen)
 
 De app gebruikt de officiële Microsoft Graph-koppeling. Daarvoor is één
