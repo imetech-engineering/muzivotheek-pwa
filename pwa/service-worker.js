@@ -32,6 +32,7 @@ const ASSETS = [
   "./js/pages.js",
   "./js/ui.js",
   "./js/update.js",
+  "./js/changelog.js",
   "./js/viewer.js",
   "./js/phonecam.js",
   "./js/phonelink.js",

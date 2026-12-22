@@ -55,7 +55,9 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
   blijft een lipje staan om de video terug te halen. Koppelen en wisselen van bron via ⋯. Zie `renderMini` in `js/viewer.js`.
   YouTube via de officiële speler (youtube-nocookie), alleen met internet.
 - **Back-up** als .zip (delen naar Drive/OneDrive) en terugzetten. Bevat nummers, PDF's, krabbels,
-  afspeellijsten, audio, instellingen en gekoppelde SharePoint-mappen (link en *volgen*; na terugzetten
+  afspeellijsten, audio, YouTube-links, bladwijzers/sprongen, kennis, notities, instellingen (ook sneltoets,
+  videohoek en meespeelbalk) en gekoppelde SharePoint-mappen. *Toevoegen* op een leeg apparaat zet ook de
+  instellingen terug; op een apparaat met nummers blijven de eigen instellingen staan (link en *volgen*; na terugzetten
   zo nodig opnieuw inloggen). Gekoppelde mappen op de computer kunnen niet mee (de browser geeft die
   toegang niet als bestand mee): opnieuw koppelen. *Cookies en sitegegevens wissen* in de browser
   wist alles; alleen *cache* wissen is veilig.
@@ -90,6 +92,10 @@ en `js/update.js` vervangen door datum + commit. De app controleert bij openen,
 bij terugkeren en elk half uur, en toont dan *Nieuwe versie beschikbaar →
 Bijwerken*. Terwijl de lezer open is wacht de melding tot je hem sluit.
 Handmatig kan via Instellingen → *Controleren op updates*.
+
+**Wat is er nieuw**: na bijwerken toont de app wat er veranderd is (`js/changelog.js`, ook via Instellingen →
+*Wat is er nieuw*). Bij elke wijziging die gebruikers merken: bovenaan `CHANGES` een regel met een hoger `id`
+toevoegen, kort en in gewone taal.
 
 ## Scannen met telefoon
 

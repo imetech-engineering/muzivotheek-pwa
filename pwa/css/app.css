@@ -4073,3 +4073,26 @@ button.v-count:active {
     padding: 0 2px;
   }
 }
+
+/* ---------- wat is er nieuw ---------- */
+.changes {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.chg + .chg {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.chg-d {
+  font-weight: 700;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.chg ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.chg li + li {
+  margin-top: 4px;
+}
