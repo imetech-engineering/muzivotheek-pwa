@@ -200,6 +200,26 @@ export function looksLikeLink(s) {
   }
 }
 
+// Adres uit de adresbalk van OneDrive/SharePoint in plaats van een deellink?
+// Zo'n adres werkt alleen als je bent ingelogd. Een echte deellink heeft een
+// stukje als "/:f:/" in het adres (of is een oude gastlink met ?share= / authkey).
+export function isBrowserAddress(s) {
+  try {
+    const u = new URL(String(s).trim());
+    if (!/\.sharepoint\.[a-z.]+$/i.test(u.hostname)) return false;
+    let path = u.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch (e) {}
+    if (/\/:[a-z]:\//i.test(path)) return false;
+    if (/guestaccess\.aspx|download\.aspx/i.test(path)) return false;
+    if (["share", "authkey", "guestaccesstoken"].some((k) => u.searchParams.has(k))) return false;
+    return /\/_layouts\/|\.aspx$|^\/(personal|sites|teams)\/[^/]+|\/(Documents|Shared Documents|Gedeelde documenten)(\/|$)/i.test(path);
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function resolveLink(link, tok) {
   const sid = shareId(link);
   const item = await graph(`/shares/${sid}/driveItem?$select=id,name,folder,file,parentReference,webUrl`, tok, { Prefer: "redeemSharingLink" });
