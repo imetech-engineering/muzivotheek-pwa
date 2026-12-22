@@ -93,6 +93,10 @@ bij terugkeren en elk half uur, en toont dan *Nieuwe versie beschikbaar →
 Bijwerken*. Terwijl de lezer open is wacht de melding tot je hem sluit.
 Handmatig kan via Instellingen → *Controleren op updates*.
 
+**Wat is er nieuw**: na bijwerken toont de app wat er veranderd is (`js/changelog.js`, ook via Instellingen →
+*Wat is er nieuw*). Bij elke wijziging die gebruikers merken: bovenaan `CHANGES` een regel met een hoger `id`
+toevoegen, kort en in gewone taal.
+
 ## Scannen met telefoon
 
 De telefoon opent `scan.html#<code>` (via de QR-code) in de browser; installeren is niet nodig.

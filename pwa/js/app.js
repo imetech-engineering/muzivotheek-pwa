@@ -22,6 +22,7 @@ import { canLinkFolder, canPickFolderOnce, linkFolder, unlinkFolder, folderSourc
 import { openSharePoint, openSharePointWithLink, fixBrokenLinks, resumeAfterRedirect, spSettings } from "./sp_ui.js";
 import { spConfigured, syncAllSharePoint } from "./sharepoint.js";
 import { initUpdates, check as checkUpdate, applyUpdate, BUILD } from "./update.js";
+import { maybeShowChanges, showChanges } from "./changelog.js";
 
 const VERSION = "1.0.0";
 const S = () => settings();
@@ -1496,6 +1497,7 @@ async function renderSettings() {
       h("img", { src: "branding/eendracht.png", alt: "Eendracht Aalten", class: "about-logo" }),
       h("div", {}, h("b", {}, "MuzIVOtheek"), " · versie " + VERSION + (BUILD.startsWith("__") ? "" : " (" + BUILD + ")")),
       h("button", { type: "button", class: "btn small", onclick: manualUpdateCheck }, "Controleren op updates"),
+      h("button", { type: "button", class: "btn small", onclick: () => showChanges() }, "Wat is er nieuw"),
       h("div", { class: "set-s" }, "Werkt offline. Je muziek verlaat dit apparaat niet.")
     )
   );
@@ -1730,6 +1732,8 @@ function init() {
   }
   allSongs().then(async (s) => {
     if (s.length) persistStorage();
+    // Na bijwerken: laten zien wat er nieuw is (niet als er meteen een nummer open is).
+    setTimeout(() => !viewerOpen() && maybeShowChanges(s.length > 0 || localStorage.getItem("muzivotheek.settings") != null), 800);
     maybeRemindBackup(s.length);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") allSongs().then((x) => maybeRemindBackup(x.length));
