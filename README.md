@@ -138,6 +138,10 @@ tussenservice (Cloudflare Worker, map `worker/`). Geen login en geen beheerder n
 Plaatsen: zie [`worker/README.md`](worker/README.md), daarna het adres in `pwa/config.js`
 bij `proxyUrl`. Links die om inloggen vragen, gaan via de Microsoft-route hieronder.
 
+Plakt iemand het adres uit de adresbalk van OneDrive/SharePoint (bv. `…/_layouts/15/onedrive.aspx?id=…`)
+in plaats van een deellink, dan legt de app uit hoe je een deellink maakt (*Delen → Iedereen → Link kopiëren*;
+een goede link heeft `:f:` in het adres). *Toch inloggen* kan ook. Zie `isBrowserAddress` in `js/sharepoint.js`.
+
 Mappen die ooit via inloggen zijn gekoppeld (van vóór de tussenservice, of zo teruggezet uit een back-up)
 worden bij *Kiezen* of *Bijwerken* (ook stil bij het opstarten) vanzelf omgezet naar de route zonder account,
 als de link dat toelaat. De nummers worden op bestandsnaam herkend (bij dubbele namen: zelfde map of grootte),

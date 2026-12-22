@@ -1,7 +1,7 @@
 // Schermen voor SharePoint: link plakken, bladeren, zoeken, aanvinken, volgen.
 
 import {
-  spConfigured, graphConfigured, account, login, logout, token, looksLikeLink, addSource, spSources, saveSource, removeSource,
+  spConfigured, graphConfigured, account, login, logout, token, looksLikeLink, isBrowserAddress, addSource, spSources, saveSource, removeSource,
   listChildren, listAll, isPdf, isImported, importItems, syncSource, msal, relinkSource, upgradeToProxy,
 } from "./sharepoint.js";
 import { $, h, fill, toast, dialog, confirmDlg, promptDlg, menu } from "./ui.js";
@@ -64,6 +64,12 @@ async function askLink(prefill = "", replace = null) {
     toast("Dat lijkt geen SharePoint- of OneDrive-link", 3000);
     return null;
   }
+  // Adres uit de adresbalk geplakt: werkt alleen met inloggen. Eerst uitleggen.
+  if (isBrowserAddress(link)) {
+    const v = await notShareLink();
+    if (v === "other") return askLink("", replace);
+    if (v !== "login") return null;
+  }
   // Nieuwe link terwijl er al mappen zijn? Vaak is het de nieuwe link van een bestaande map.
   if (!replace) {
     const sources = await spSources();
@@ -91,6 +97,24 @@ async function askLink(prefill = "", replace = null) {
   } finally {
     done();
   }
+}
+
+// Uitleg bij een adres uit de adresbalk. Geeft "other", "login" of niets (gesloten).
+function notShareLink() {
+  return dialog({
+    title: "Dit is geen deellink",
+    content: h(
+      "div",
+      {},
+      h("p", {}, "Dit is het adres uit de adresbalk van je browser. Dat werkt alleen als je bent ingelogd."),
+      h("p", {}, "Zo maak je een deellink: kies de map in OneDrive of SharePoint → Delen → bij de linkinstellingen \"Iedereen\" (kan weergeven) → Link kopiëren."),
+      h("p", { class: "muted" }, "Een goede link heeft \":f:\" in het adres.")
+    ),
+    buttons: [
+      { label: "Toch inloggen", value: "login" },
+      { label: "Andere link", value: "other", kind: "primary" },
+    ],
+  });
 }
 
 // Haal de eerste SharePoint/OneDrive-link uit geplakte tekst (bv. een heel WhatsApp-bericht).
