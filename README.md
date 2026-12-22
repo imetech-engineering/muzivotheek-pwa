@@ -51,7 +51,8 @@ PDF's, krabbels en afspeellijsten blijven op het apparaat.
   Bediening in een smalle balk onderin (of bovenin: aan het greepje ⠿ slepen); het blad krimpt mee, dus
   er valt niets onder. Schuiven op de tijdbalk toont de tijd boven je vinger en de opname/video loopt meteen
   mee. A-B staat als roze stuk op de balk. YouTube klein in een hoek, aan het randje naar een andere hoek te
-  slepen, ⤢ = groter. Koppelen en wisselen van bron via ⋯. Zie `renderMini` in `js/viewer.js`.
+  slepen, ⤢ = groter, › = wegklappen (of over de zijrand slepen): het geluid loopt door en aan de rand
+  blijft een lipje staan om de video terug te halen. Koppelen en wisselen van bron via ⋯. Zie `renderMini` in `js/viewer.js`.
   YouTube via de officiële speler (youtube-nocookie), alleen met internet.
 - **Back-up** als .zip (delen naar Drive/OneDrive) en terugzetten. Bevat nummers, PDF's, krabbels,
   afspeellijsten, audio, instellingen en gekoppelde SharePoint-mappen (link en *volgen*; na terugzetten

@@ -2249,7 +2249,7 @@ body.viewing .update-bar {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   opacity: 0;
   pointer-events: none;
-  transition: top 0.2s, bottom 0.2s;
+  transition: top 0.2s, bottom 0.2s, opacity 0.2s, transform 0.2s;
 }
 .v-yt-box.big {
   width: min(512px, 80vw);
@@ -2260,6 +2260,16 @@ body.viewing .update-bar {
 }
 .v-yt-box:not(.show) {
   left: -10000px !important;
+}
+/* Weggeklapt: blijft op zijn plek staan (de video speelt door), alleen onzichtbaar. */
+.v-yt-box.show.hid {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(40%) scale(0.6);
+}
+.v-yt-box.show.hid.c-tl,
+.v-yt-box.show.hid.c-bl {
+  transform: translateX(-40%) scale(0.6);
 }
 .v-yt-box.dragging {
   transition: none;
@@ -2305,6 +2315,64 @@ body.viewing .update-bar {
   width: 16px;
   height: 16px;
 }
+.vy-size:not(.vy-hide) {
+  right: 36px;
+}
+.v-yt-box.c-tl .vy-size,
+.v-yt-box.c-bl .vy-size {
+  right: auto;
+  left: 36px;
+}
+.v-yt-box.c-tl .vy-hide,
+.v-yt-box.c-bl .vy-hide {
+  left: 2px;
+}
+.v-yt-box.c-tl .vy-hide .ic,
+.v-yt-box.c-bl .vy-hide .ic {
+  transform: rotate(180deg);
+}
+/* Lipje aan de rand om de weggeklapte video terug te halen. */
+.v-yt-tab {
+  position: absolute;
+  z-index: 11;
+  right: 0;
+  height: 44px;
+  padding: 0 8px 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: #23252d;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  transition: top 0.2s, bottom 0.2s;
+}
+.v-yt-tab[hidden] {
+  display: none;
+}
+.v-yt-tab .vy-chev {
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+  order: -1;
+  transform: rotate(180deg);
+}
+.v-yt-tab.c-tl,
+.v-yt-tab.c-bl {
+  right: auto;
+  left: 0;
+  flex-direction: row-reverse;
+  padding: 0 6px 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+.v-yt-tab.c-tl .vy-chev,
+.v-yt-tab.c-bl .vy-chev {
+  transform: none;
+}
 .v-yt-box.show.c-tl,
 .v-yt-box.show.c-bl {
   left: 12px;
@@ -2316,37 +2384,53 @@ body.viewing .update-bar {
   right: 12px;
 }
 .v-yt-box.c-tl,
-.v-yt-box.c-tr {
+.v-yt-tab.c-tl,
+.v-yt-box.c-tr,
+.v-yt-tab.c-tr {
   top: calc(var(--safe-t) + 12px);
   bottom: auto;
 }
 .v-yt-box.c-bl,
-.v-yt-box.c-br {
+.v-yt-tab.c-bl,
+.v-yt-box.c-br,
+.v-yt-tab.c-br {
   top: auto;
   bottom: calc(var(--mini-h) + 12px);
 }
 .viewer.mini-top .v-yt-box.c-tl,
-.viewer.mini-top .v-yt-box.c-tr {
+.viewer.mini-top .v-yt-tab.c-tl,
+.viewer.mini-top .v-yt-box.c-tr,
+.viewer.mini-top .v-yt-tab.c-tr {
   top: calc(var(--mini-h) + 12px);
 }
 .viewer.mini-top .v-yt-box.c-bl,
-.viewer.mini-top .v-yt-box.c-br {
+.viewer.mini-top .v-yt-tab.c-bl,
+.viewer.mini-top .v-yt-box.c-br,
+.viewer.mini-top .v-yt-tab.c-br {
   bottom: calc(var(--safe-b) + 12px);
 }
 .viewer.chrome .v-yt-box.c-tl,
-.viewer.chrome .v-yt-box.c-tr {
+.viewer.chrome .v-yt-tab.c-tl,
+.viewer.chrome .v-yt-box.c-tr,
+.viewer.chrome .v-yt-tab.c-tr {
   top: calc(var(--vt-h) + 12px);
 }
 .viewer.chrome.mini-top .v-yt-box.c-tl,
-.viewer.chrome.mini-top .v-yt-box.c-tr {
+.viewer.chrome.mini-top .v-yt-tab.c-tl,
+.viewer.chrome.mini-top .v-yt-box.c-tr,
+.viewer.chrome.mini-top .v-yt-tab.c-tr {
   top: calc(var(--mini-h) + var(--vt-h) + 12px);
 }
 .viewer.chrome:not(.mini-top) .v-yt-box.c-bl,
-.viewer.chrome:not(.mini-top) .v-yt-box.c-br {
+.viewer.chrome:not(.mini-top) .v-yt-tab.c-bl,
+.viewer.chrome:not(.mini-top) .v-yt-box.c-br,
+.viewer.chrome:not(.mini-top) .v-yt-tab.c-br {
   bottom: calc(var(--mini-h) + var(--vb-h) + 12px);
 }
 .viewer.chrome.mini-top .v-yt-box.c-bl,
-.viewer.chrome.mini-top .v-yt-box.c-br {
+.viewer.chrome.mini-top .v-yt-tab.c-bl,
+.viewer.chrome.mini-top .v-yt-box.c-br,
+.viewer.chrome.mini-top .v-yt-tab.c-br {
   bottom: calc(var(--vb-h) + 12px);
 }
 .seg {

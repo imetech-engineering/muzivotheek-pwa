@@ -216,6 +216,8 @@ function buildDom() {
 
   const ytBox = h("div", { class: "v-yt-box", id: "v-yt-box" }, h("div", { class: "vy-wrap", id: "v-yt-wrap" }, h("div", { id: "v-yt-frame" })));
   ytBox.prepend(ytGrip(ytBox));
+  // Lipje aan de rand: video weer tonen als hij is weggeklapt.
+  const ytTab = h("button", { type: "button", class: "v-yt-tab", id: "v-yt-tab", hidden: true, "aria-label": "Video tonen", title: "Video tonen", onclick: () => setYtHidden(false), html: icon("video") + icon("right", "ic vy-chev") });
   const mini = h("div", { class: "v-mini", id: "v-mini", hidden: true });
   const badge = h("div", { class: "v-badge", id: "v-badge", role: "status" });
   attachBadge(badge);
@@ -224,7 +226,7 @@ function buildDom() {
     h("button", { type: "button", class: "v-drawnav left", "aria-label": "Vorige pagina", onclick: () => prev(), html: icon("left") }),
     h("button", { type: "button", class: "v-drawnav right", "aria-label": "Volgende pagina", onclick: () => next(), html: icon("right") }),
   ];
-  r.append(stage, flash, badge, top, bottom, mini, tools, ...drawNav, panel, ytBox, ret, quickBack, scrollPill, h("audio", { id: "v-audio-el", preload: "auto" }));
+  r.append(stage, flash, badge, top, bottom, mini, tools, ...drawNav, panel, ytBox, ytTab, ret, quickBack, scrollPill, h("audio", { id: "v-audio-el", preload: "auto" }));
   watchBars();
   attachGestures(stage);
   let lastW = 0;
@@ -2208,10 +2210,13 @@ function renderMetro(p) {
 // krimpt mee (de balk bedekt niets). Koppelen en wisselen van bron gaat via ⋯
 // (paneel). YouTube staat klein in een hoek (#v-yt-box), te verslepen naar een
 // andere hoek; een iframe verplaatsen herlaadt hem, dus hij blijft in dat vak.
+// Wegklappen schuift het vak alleen buiten beeld (de video speelt door); aan de
+// rand blijft een lipje (#v-yt-tab) staan om hem terug te halen.
 
 let audioTimer = 0;
 const YT_CORNER = "muzivotheek.ytCorner";
 const YT_BIG = "muzivotheek.ytBig";
+const YT_HIDDEN = "muzivotheek.ytHidden";
 const MINI_TOP = "muzivotheek.miniTop";
 
 function miniAtTop() {
@@ -2360,15 +2365,25 @@ function watchBars() {
 function syncYtBox() {
   const box = $("#v-yt-box");
   if (!box) return;
+  const tab = $("#v-yt-tab");
   const show = !!st.playalong && st.src === "yt" && !!st.yt;
   box.classList.toggle("show", show);
+  let hid = false;
+  try {
+    hid = localStorage.getItem(YT_HIDDEN) === "1";
+  } catch (e) {}
+  box.classList.toggle("hid", show && hid);
+  if (tab) tab.hidden = !(show && hid);
   if (!show) return;
   let corner = "tr";
   try {
     corner = localStorage.getItem(YT_CORNER) || "tr";
   } catch (e) {}
-  box.classList.remove("c-tl", "c-tr", "c-bl", "c-br");
-  box.classList.add("c-" + corner);
+  for (const el of [box, tab]) {
+    if (!el) continue;
+    el.classList.remove("c-tl", "c-tr", "c-bl", "c-br");
+    el.classList.add("c-" + corner);
+  }
   let big = false;
   try {
     big = localStorage.getItem(YT_BIG) === "1";
@@ -2376,7 +2391,16 @@ function syncYtBox() {
   box.classList.toggle("big", big);
 }
 
+// Video wegklappen naar de rand of weer tonen. Het geluid loopt gewoon door.
+function setYtHidden(hid) {
+  try {
+    localStorage.setItem(YT_HIDDEN, hid ? "1" : "0");
+  } catch (e) {}
+  syncYtBox();
+}
+
 // Video verslepen aan de greep; loslaten = naar de dichtstbijzijnde hoek.
+// Een flink stuk over de zijrand heen slepen = wegklappen.
 function ytGrip(box) {
   const grip = h("div", { class: "vy-grip", title: "Verslepen naar een andere hoek" }, h("span", { class: "vy-dots" }));
   const size = h("button", {
@@ -2393,7 +2417,18 @@ function ytGrip(box) {
       } catch (e) {}
     },
   });
-  grip.append(size);
+  const hide = h("button", {
+    type: "button",
+    class: "vy-size vy-hide",
+    "aria-label": "Video wegklappen",
+    title: "Wegklappen",
+    html: icon("right"),
+    onclick: (e) => {
+      e.stopPropagation();
+      setYtHidden(true);
+    },
+  });
+  grip.append(size, hide);
   let start = null;
   grip.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".vy-size")) return;
@@ -2413,11 +2448,13 @@ function ytGrip(box) {
     const b = box.getBoundingClientRect();
     const r = root().getBoundingClientRect();
     const corner = (b.top + b.height / 2 < r.top + r.height / 2 ? "t" : "b") + (b.left + b.width / 2 < r.left + r.width / 2 ? "l" : "r");
+    const out = Math.max(r.left - b.left, b.right - r.right) > b.width / 3;
     box.style.translate = "";
     try {
       localStorage.setItem(YT_CORNER, corner);
     } catch (e) {}
-    syncYtBox();
+    if (out) setYtHidden(true);
+    else syncYtBox();
   };
   grip.addEventListener("pointerup", end);
   grip.addEventListener("pointercancel", end);
