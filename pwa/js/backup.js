@@ -21,6 +21,7 @@ function crcUpdate(c, bytes) {
 }
 
 const enc = new TextEncoder();
+const PREF_KEYS = ["muzivotheek.ytCorner", "muzivotheek.ytBig", "muzivotheek.ytHidden", "muzivotheek.miniTop", "muzivotheek.scanPrefs"];
 const CHUNK = 4 * 1024 * 1024;
 
 // Geeft { part, size, crc }. Blobs gaan als verwijzing in de zip (niet gekopieerd naar het geheugen).
@@ -132,6 +133,14 @@ export async function exportBackup(onProgress) {
   try {
     settings = JSON.parse(localStorage.getItem("muzivotheek.settings") || "{}");
   } catch (e) {}
+  // Kleine voorkeuren die los in localStorage staan (videohoek, meespeelbalk, scannen).
+  const prefs = {};
+  for (const k of PREF_KEYS) {
+    try {
+      const v = localStorage.getItem(k);
+      if (v != null) prefs[k] = v;
+    } catch (e) {}
+  }
 
   const meta = {
     app: "muzivotheek",
@@ -143,6 +152,7 @@ export async function exportBackup(onProgress) {
     audio: audioKeys.map((k, i) => ({ id: k, name: audio[i].name, type: audio[i].type })),
     sources,
     settings,
+    prefs,
   };
   entries.push({ name: "muzivotheek.json", data: JSON.stringify(meta) });
   for (const id of songKeys) {
@@ -160,6 +170,9 @@ export async function importBackup(file, mode = "merge") {
   const metaBlob = files.get("muzivotheek.json");
   if (!metaBlob) throw new Error("Dit is geen MuzIVOtheek-back-up");
   const meta = JSON.parse(await metaBlob.text());
+  // Nog niets op dit apparaat (nieuw of leeg)? Dan is toevoegen hetzelfde als alles
+  // terugzetten, dus ook de instellingen (sneltoets, pen, weergave) meenemen.
+  const fresh = !(await db.keys("songs")).length;
   if (mode === "replace") {
     for (const s of ["songs", "files", "thumbs", "notes", "audio", "setlists"]) await db.clear(s);
   }
@@ -178,9 +191,10 @@ export async function importBackup(file, mode = "merge") {
     if (b) await db.put("audio", a.id, { blob: b.slice(0, b.size, a.type || "audio/mpeg"), name: a.name, type: a.type });
   }
   const sources = await restoreSources(meta.sources || [], mode);
-  if (meta.settings && mode === "replace") {
+  if (mode === "replace" || fresh) {
     try {
-      localStorage.setItem("muzivotheek.settings", JSON.stringify(meta.settings));
+      if (meta.settings) localStorage.setItem("muzivotheek.settings", JSON.stringify(meta.settings));
+      for (const [k, v] of Object.entries(meta.prefs || {})) if (PREF_KEYS.includes(k)) localStorage.setItem(k, v);
     } catch (e) {}
   }
   invalidateCache();
