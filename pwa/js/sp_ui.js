@@ -92,11 +92,35 @@ async function askLink(prefill = "", replace = null) {
     return src;
   } catch (e) {
     localStorage.removeItem(PENDING);
+    done();
+    // Verlopen of ingetrokken: duidelijk uitleggen in plaats van een korte melding.
+    if (e.status === 404) {
+      if ((await linkExpired()) === "other") return askLink("", replace);
+      return null;
+    }
     toast(e.message, 4000);
     return null;
   } finally {
     done();
   }
+}
+
+// Uitleg bij een verlopen of ingetrokken link. Geeft "other" of niets (gesloten).
+function linkExpired() {
+  return dialog({
+    title: "Deze link werkt niet meer",
+    content: h(
+      "div",
+      {},
+      h("p", {}, "SharePoint zegt dat de link verlopen is of is ingetrokken."),
+      h("p", {}, "Vraag degene die de map deelt om een nieuwe link: map kiezen → Delen → \"Iedereen\" (kan weergeven) → Link kopiëren. Zet bij de linkinstellingen geen vervaldatum, dan blijft hij werken."),
+      h("p", { class: "muted" }, "Verloopt hij steeds? Dan zet de beheerder er een vervaldatum op. Plak dan elke keer de nieuwe link: je nummers en krabbels blijven bewaard.")
+    ),
+    buttons: [
+      { label: "Sluiten", value: false },
+      { label: "Andere link", value: "other", kind: "primary" },
+    ],
+  });
 }
 
 // Uitleg bij een adres uit de adresbalk. Geeft "other", "login" of niets (gesloten).

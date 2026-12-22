@@ -122,6 +122,8 @@ async function follow(link, trace) {
   const u = new URL(final.url);
   if (/^login\.|login\.microsoftonline/.test(u.hostname) || /\/_forms\/|authorize/i.test(u.pathname)) throw new Fail("Inloggen vereist", "login", 401);
   if (final.status === 404 || final.status === 403) throw new Fail("Link verlopen of ingetrokken", "gone", 404);
+  // Verlopen of ingetrokken link: SharePoint geeft dan een foutpagina met status 200.
+  if (final.status === 200 && /<title>\s*(Error|Fout|Fehler)\s*<\/title>/i.test(final.html)) throw new Fail("Link verlopen of ingetrokken", "gone", 404);
   return { jar, final };
 }
 

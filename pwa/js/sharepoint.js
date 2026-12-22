@@ -44,6 +44,13 @@ async function proxy(kind, params) {
     const err = new Error(d.error || "SharePoint gaf fout " + r.status);
     err.status = d.expired ? 404 : r.status;
     err.needLogin = !!d.needLogin;
+    // Mapdeellink (/:f:/) waarin geen map te vinden is = verlopen of ingetrokken
+    // (SharePoint toont dan alleen een foutpagina).
+    if (d.expired || (r.status === 422 && /\/:f:\//i.test(params.link || ""))) {
+      err.status = 404;
+      err.expired = true;
+      err.message = "Deze link werkt niet meer: verlopen of ingetrokken.";
+    }
     throw err;
   }
   return d;
