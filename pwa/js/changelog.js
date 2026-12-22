@@ -6,6 +6,13 @@ import { h, dialog } from "./ui.js";
 
 export const CHANGES = [
   {
+    id: 5,
+    date: "2026-12-22",
+    items: [
+      "SharePoint: is een link verlopen of ingetrokken, dan zegt de app dat nu duidelijk en legt uit hoe je een nieuwe link krijgt.",
+    ],
+  },
+  {
     id: 4,
     date: "2026-12-22",
     items: [
